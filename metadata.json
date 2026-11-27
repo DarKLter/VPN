@@ -1,0 +1,6 @@
+{
+  "name": "OmniTunnel Ultra",
+  "description": "8-in-1 Multi-VPN, custom tunneling, and self-hosted server workspace with live staged handshake telemetry and switchable tunnel skins.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,105 @@
+# PART 2 OF 6 — INTERACTIVE SVG WORLD MAP, 5 ANIMATED BACKGROUNDS & 4 MAINSTREAM VPN SKINS
+# Project: OmniTunnel Ultra (Continuing directly on the Part 1 codebase)
+
+Continue building **OmniTunnel Ultra** in the exact same project without breaking any Part 1 functionality.
+In **Part 2 of 6**, we build the reusable **Interactive Zoomable/Pannable SVG World Map**, the **5 Switchable Animated App Backgrounds**, and the remaining **4 Exact Mainstream & Tactical VPN UI Skins** (**ExpressVPN**, **Proton VPN**, **NordVPN**, and **Stronghold VPN**).
+
+---
+
+## 1. INTERACTIVE SVG WORLD MAP ENGINE (`src/components/WorldMapCanvas.tsx`)
+
+Build a crisp, self-contained vector SVG World Map component (no external map API keys required):
+- **Accurate Stylized Continents:** Clean vector silhouettes for North America, South America, Europe, Africa, Asia, and Oceania with subtle latitude/longitude graticule lines.
+- **Interactive Controls:**
+  - Pointer drag-to-pan and +/- zoom buttons (plus mouse-wheel zoom & Reset View button).
+  - **Clickable Glowing Server Pins** positioned using each server's `lat`/`lng` projected onto the SVG viewBox.
+  - Hovering or tapping a pin shows a sleek floating tooltip with Country Flag, City, Ping (ms), Load %, and a 1-tap `Connect Here` button.
+- **Animated Tunnel Arcs:**
+  - When `connecting` or `connected`, render a glowing dashed quadratic Bézier curve from the user's origin node (defaulting to Manila/PH or user-selected origin) to the active Exit Server pin.
+  - When **Secure Core / Double VPN / Multi-Hop** is active, render a **2-segment relay arc** passing through an intermediate hardened hub (Switzerland `CH`, Iceland `IS`, or Sweden `SE`) with an animated shield node in the middle!
+- **Theme-Adaptive Palettes:** Supports `proton` (obsidian + violet/mint), `nord` (deep navy + arctic blue/emerald), and `stronghold` (carbon + tactical emerald/amber).
+
+---
+
+## 2. 5 DYNAMIC BACKGROUND RENDERERS (`src/components/BackgroundLayer.tsx`)
+
+Wire the global `settings.backgroundTheme` setting to render subtle, GPU-friendly animated layers behind the active app shell:
+1. `cyber_grid` — Moving neon perspective grid & radial glow.
+2. `world_map` — Subtle darkened vector world topology backdrop.
+3. `topographic` — Clean Express-style geometric contour waves.
+4. `glassmorphism` — Slow drifting translucent aurora orbs.
+5. `tactical_hex` — Brushed gunmetal hexagonal radar grid.
+
+---
+
+## 3. BUILD THE 4 MAINSTREAM & TACTICAL VPN SKINS (100% EXACT UI & BUTTON LOCATIONS)
+
+### Skin 3: `src/skins/ExpressVpnSkin.tsx` (ExpressVPN Style)
+- **Visual Theme & Background:** Crisp warm off-white canvas (`#F7F5F2`) with optional Night Mode (`#141A1F`), subtle topographic line background, coral-red disconnected accents (`#DA3940`), transitioning smoothly to emerald green (`#0F866C`) when connected.
+- **Exact Top Bar:**
+  - **Top-Left:** Hamburger Menu (`☰`) slide-out drawer (`VPN Locations`, `Options / Settings`, `Split Tunneling`, `Network Lock`, `Shortcuts`, `Account & Own Server`, `Help & Diagnostics`).
+  - **Top-Center:** Minimalist Express-style crest emblem & clean wordmark.
+  - **Top-Right:** Live Protocol & Protection Shield badge.
+- **Center Canvas:**
+  - **Giant Circular Power Core (144px):** Outer animated circular halo (Red = Not Connected, Amber spinning ring = Connecting, Emerald soft pulse = Connected).
+  - **Protection Status:** Bold state title (`Connected` / `Not Connected`) + compact Real IP vs. Masked IP pill.
+  - **Smart Location Card:** Elevated rounded white/dark card displaying Country Flag, City, Ping ms, and `...` picker button opening a dedicated **Locations Sheet** with tabs: `Recommended` | `All Locations` | `Recent` | `VPN Gate` | `Own Servers`.
+  - **Protection Strip:** Instant interactive switches for `Threat Manager (Tracker Blocker)`, `Ad Blocker`, and `Network Lock (Kill Switch)` wired directly to `VpnContext`.
+- **Bottom Navigation Bar:** `VPN` | `Protection` | `Tunnel Studio` | `Profile` | `Options (⚙️)`.
+
+### Skin 4: `src/skins/ProtonVpnSkin.tsx` (Proton VPN Style)
+- **Visual Theme & Background:** Deep obsidian (`#13111C`) with royal violet (`#6D4AFF`) and cyber mint (`#1EA885`) accents.
+- **Top Canvas (50% Height):** Embeds `WorldMapCanvas` in `proton` theme with live country pins and Secure Core multi-hop arc.
+- **Floating Quick-Action Card (Overlapping lower edge of map):**
+  - Country Flag, Server Name, Server Load % progress bar, Masked IP, Session Timer, and real-time Download/Upload dual-color SVG sparkline.
+  - Full-width Violet **`Quick Connect`** / **`Disconnect`** pill button.
+  - **Fast Protection Controls Row (4 Interactive Cards):**
+    - **`NetShield`** — Cycles `Off` -> `Malware Only` -> `Malware, Ads & Trackers` with live blocked counter badge.
+    - **`Secure Core`** — Toggles Multi-Hop routing via Switzerland/Iceland/Sweden (immediately updates the map arc!).
+    - **`Kill Switch`** — Toggles strict network lock.
+    - **`VPN Accelerator`** — Toggles high-throughput optimization badge (+400% speed indicator).
+- **Profiles Sub-Tab:** Built-in Proton-style **Custom Profiles List** where users can activate saved combinations of `(Server + Protocol + Payload + DNS)` in 1 tap.
+- **Bottom Navigation Bar:** `Home` | `Countries` | `Profiles` | `Tools` | `Settings (⚙️)`.
+
+### Skin 5: `src/skins/NordVpnSkin.tsx` (NordVPN Style)
+- **Visual Theme & Background:** Deep midnight navy (`#0A1026`), arctic blue (`#4687FF`), emerald connected state (`#00D084`).
+- **Top Bar:**
+  - **Top-Left:** Live Search Input (`Search countries, cities, VPN Gate, or custom servers...`) that filters map pins and server cards in real time.
+  - **Top-Right:** Profile Avatar icon & Notification Speed/Status Bell.
+- **Center World Map & Slide-Up Server Sheet:**
+  - Embeds `WorldMapCanvas` in `nord` theme.
+  - Elevated bottom sheet containing:
+    - Prominent Arctic-Blue **`Quick Connect`** / **`Disconnect`** button + Masked IP & Session Timer.
+    - **`Recent Connections`** horizontal quick-connect chips.
+    - **`Specialty Servers`** horizontal carousel: `Double VPN`, `Onion Over VPN`, `Obfuscated Servers`, `P2P`, `Dedicated IP`, `SoftEther / V2Ray / SSH Custom`.
+- **Dedicated Built-In Tabs (Bottom 5-Tab Bar):**
+  1. `Connect` (Map & Servers)
+  2. `Threat Protection` (Full dashboard with toggles & live counters for Malware Blocker, Web Tracker Blocker, Ad Blocker, and Malicious Link Guard)
+  3. `Meshnet` (Interactive Meshnet view listing linked personal devices — Phone, Laptop, Home PC, Self-Hosted VPS — with toggleable **Route Traffic Through My VPS** switch and Virtual Meshnet IP addresses!)
+  4. `Tools` (Shortcuts to Payload Builder, SNI Finder, Config Unlocker, Speed Test)
+  5. `Profile & Settings (⚙️)` (Account status, NordLynx/OpenVPN/Xray selector, Kill Switch, Split Tunneling, Remote JSON Sync).
+
+### Skin 6: `src/skins/StrongholdVpnSkin.tsx` (Stronghold VPN Style)
+- **Visual Theme & Background:** Tactical carbon matte (`#0B0F14`), gunmetal surfaces (`#151C24`), armored emerald (`#10B981`) and tactical amber (`#F59E0B`) accents, `tactical_hex` backdrop.
+- **Exact Top Bar:**
+  - **Top-Left:** Armored Shield emblem + `STRONGHOLD VPN` + pulsing status LED.
+  - **Top-Right:** Active Cipher pill (`AES-256-GCM / XTLS-Vision`), Ping Radar button (pings all servers live), `⚙️` Settings Gear.
+- **Main Tactical Dashboard:**
+  - **Hexagonal Armored Power Core:** Custom SVG multi-ring hexagon shield button showing `ARMOR ENGAGED` (emerald glow) vs `UNPROTECTED` (amber/crimson warning).
+  - **Multi-Layer Defense Matrix (4 Tactical Switches in 2×2 Grid):**
+    - `Strict Kill Switch`
+    - `DNS / IPv6 / WebRTC Leak Lock`
+    - `Stealth Anti-DPI Obfuscation`
+    - `Multi-Hop Relay`
+  - **Active Node & Telemetry Card:** Shows Exit Node, Protocol, Virtual IP, Daily Data Used, and Live Bandwidth Chart.
+- **Bottom Navigation Bar:** `Armor Core` | `Servers` | `Tunnel Studio` | `Inspector & Logs` | `Settings (⚙️)`.
+
+---
+
+## PART 2 DELIVERABLE CHECKLIST
+Verify before finishing:
+1. All **8 VPN Skins** are now 100% live and switchable from the top Skin Switcher Bar while preserving the exact same active tunnel connection, timer, daily data, and logs underneath.
+2. World Map pan/zoom, clickable pins, and Secure Core / Double VPN multi-hop arcs work smoothly in both Mobile Frame and Desktop viewports.
+3. ExpressVPN, Proton VPN, NordVPN (including Threat Protection & Meshnet), and Stronghold VPN have zero dead buttons.
+
+Build Part 2 completely now.

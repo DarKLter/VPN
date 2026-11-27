@@ -1,0 +1,106 @@
+# PART 3 OF 6 — UNIVERSAL MULTI-PROTOCOL STUDIO (ALL 11 PROTOCOLS) & CUSTOM PAYLOAD COMPILER
+# Project: OmniTunnel Ultra (Continuing directly on the Part 1 + Part 2 codebase)
+
+Continue building **OmniTunnel Ultra** without breaking any Part 1 or Part 2 components.
+In **Part 3 of 6**, we build the complete **Universal Multi-Protocol Tunneling Studio** (integrating `SoftEtherVPN`, `AlizerUncaged/HTTP-Injector`, `FreeVPN-App-Flutter`, `ics-openvpn`, and modern `Xray/V2Ray/Hysteria2/DNSTT/WireGuard/SS-2022` stacks) plus the full **Interactive Custom Payload Generator & HTTP CONNECT Compiler**.
+
+---
+
+## 1. UNIVERSAL MULTI-PROTOCOL TUNNEL STUDIO (`src/modules/ProtocolStudio.tsx`)
+
+Accessible from every skin's `Tunnel Studio` / `PAYLOAD/V2RAY` / `SSH Settings` buttons. Include a clean horizontal protocol selector ribbon with **7 Full Protocol Configuration Engines** + real **URI Parser & Exporter (`src/utils/uriParser.ts`)**:
+
+### Engine A: V2Ray / Xray (`VMess`, `VLESS`, `Trojan`)
+- Sub-tabs or dropdown for `VLESS`, `VMess`, and `Trojan`.
+- Complete interactive fields persisted in `VpnContext`:
+  - `Address / Host`, `Port`, `UUID` (with 1-click **Generate UUID v4** button) / `Trojan Password`, `AlterID` (for VMess), `Security / Encryption` (`auto`, `none`, `aes-128-gcm`, `chacha20-poly1305`), `Flow` (`none`, `xtls-rprx-vision`, `xtls-rprx-vision-udp443`).
+  - **Transport Network:** `raw/tcp`, `ws` (WebSocket), `grpc`, `httpupgrade`, `xhttp`, `mkcp`. Dynamically shows `WS/XHTTP Path`, `Host Header`, or `gRPC ServiceName` based on selection.
+  - **TLS / REALITY Security:** `none`, `tls`, `reality`. Shows `SNI / Server Name`, `uTLS Fingerprint` (`chrome`, `firefox`, `safari`, `ios`, `android`, `edge`, `randomized`), `ALPN` (`h2,http/1.1`, `h2`, `http/1.1`, `h3`), `Allow Insecure` switch, plus **REALITY `Public Key (pbk)`**, **`Short ID (sid)`**, and **`SpiderX`** when `reality` is selected.
+  - **Mux & Anti-DPI Fragmentation:** `Enable Mux` (`concurrency: 8`), `TLS Fragment` (`packets: tlshello`, `length: 10-20`, `interval: 10-20ms`).
+- **Real Bidirectional URI Parser & Generator (`src/utils/uriParser.ts`):**
+  - Paste any real `vmess://` (Base64 JSON decode), `vless://`, or `trojan://` URI to immediately populate all form fields!
+  - Live generated share URI preview at the bottom with **Copy URI** and **Export Xray `config.json`** buttons.
+
+### Engine B: SSH (Secure Shell) + Respite HTTP-Injector Pipeline (`AlizerUncaged/HTTP-Injector`)
+- Complete fields:
+  - `SSH Host / IP`, `SSH Port` (`22`, `80`, `443`, `2222`), `Dropbear Port`, `Username`, `Password` (with Eye reveal) or `SSH Private Key (PEM)`.
+  - **Tunnel Connection Mode Selector (All Required Modes):**
+    - `Direct (No Proxy)`
+    - `HTTP Proxy`
+    - `TLS / SSL Proxy`
+    - `TLS / SSL (Stunnel)`
+    - `SSL + Custom Payload`
+    - `SSH WebSocket (WS / WSS)`
+  - `Remote HTTP Proxy (IP:Port)`, `Proxy Auth (User:Pass)`, `SNI / Server Name`.
+  - **Respite HTTP-Injector Request/Response Patcher:**
+    - Toggle `Auto-Replace HTTP Response Status` (`HTTP/1.1 200 Connection Established` or `HTTP/1.1 101 Switching Protocols`).
+    - `Keep-Alive Interval (sec)`, `Data Compression (zlib)`, `UDPGW Forward Port (7300)`.
+    - Interactive **"Simulate HTTP CONNECT Handshake"** test button that runs the exact raw HTTP request + custom payload + proxy response patch right in a live preview box!
+
+### Engine C: SoftEther VPN Multi-Protocol Suite (`SoftEtherVPN/SoftEtherVPN`)
+- Complete SoftEther client/server protocol profile:
+  - `Hostname / IP` (supports Embedded Dynamic DNS `*.softether.net`), `Port` (`443`, `992`, `1194`, `5555`), `Virtual Hub Name` (`DEFAULT` or custom).
+  - **8 Supported SoftEther Protocols Radio/Select:**
+    1. `SSL-VPN over HTTPS (Firewall Resistant)`
+    2. `WireGuard (SoftEther DE)`
+    3. `OpenVPN Clone (L2/L3 AEAD)`
+    4. `IPsec / L2TP`
+    5. `MS-SSTP`
+    6. `L2TPv3 / EtherIP`
+    7. `VPN over ICMP`
+    8. `VPN over DNS`
+  - **Tunnel Architecture:** `L2 Ethernet-Bridging` vs `L3 IP-Routing`, `IPv4 / IPv6 Dual-Stack` toggle.
+  - **Authentication & Encryption:** `Password`, `RADIUS / NT Domain`, `X.509 Client Certificate`, Cipher (`AES-256-GCM + RSA-4096`), `NAT-Traversal (NAT-T)` toggle, `AES-NI Hardware Accel` indicator.
+
+### Engine D: Shadowsocks (`SS` / `AEAD-2022`)
+- Fields: `Server`, `Port`, `Password / Base64 PSK` (with 1-click **Generate 32-Byte 2022 Key**), `Method` (`2022-blake3-aes-256-gcm`, `2022-blake3-chacha20-poly1305`, `aes-256-gcm`, `chacha20-ietf-poly1305`), `Plugin` (`none`, `v2ray-plugin`, `obfs-local`), `Plugin Opts`.
+- Real `ss://` SIP002 URI parser & generator.
+
+### Engine E: DNSTT / SlowDNS (DNS Tunneling)
+- Fields: `DNS Resolver IP / URL` (`1.1.1.1`, `8.8.8.8`, `9.9.9.9`, or Custom DoH/DoT endpoint), `Transport` (`UDP :53`, `DoH :443`, `DoT :853`), `Nameserver Domain (NS)` (e.g., `ns1.tunnel.example.com`), `Server Public Key (64-char hex)` (with sample generator), `Underlying SSH/SOCKS Auth`, `MTU` slider (`512`–`1232`).
+
+### Engine F: Hysteria 2 (QUIC High-Speed UDP)
+- Fields: `Server:Port`, `Auth Password`, `Obfuscation` (`none` | `salamander`), `Salamander Key`, `SNI`, `ALPN (h3)`, `Up Mbps` / `Down Mbps` Brutal congestion sliders, `Port Hopping Range` (`20000-50000`), `Insecure TLS` toggle.
+- Real `hysteria2://` / `hy2://` URI parser & generator.
+
+### Engine G: OpenVPN (`.ovpn`), WireGuard & UDP Custom
+- **OpenVPN (`FreeVPN-App-Flutter` & `ics-openvpn`):** Raw `.ovpn` file upload + syntax-highlighted editor, `TCP/UDP` switch, `Auth User/Pass`, inline `<ca>`, `<cert>`, `<key>`, `<tls-auth>` block detector.
+- **WireGuard:** `Private Key`, `Public Key`, `Preshared Key` (with keypair generator), `Endpoint`, `Interface Address`, `Allowed IPs`, `DNS`, `MTU`, `Persistent Keepalive`, plus `.conf` import/export.
+- **UDP Custom:** `Server Host`, `Port Range (1-65535)`, `Auth`, `Exclude Ports`, `Buffer Size`.
+
+---
+
+## 2. INTERACTIVE CUSTOM PAYLOAD GENERATOR & HTTP CONNECT COMPILER (`src/modules/PayloadGenerator.tsx`)
+
+Build a full-featured **Payload Generator** (compatible with HTTP Injector, HTTP Custom, and Respite HTTP-Injector):
+- **URL / Host Input:** Supports single host or multi-host rotation (`cdn1.example.com;cdn2.example.com`) with an automatic `[rotate=...]` toggle.
+- **Injection Method:** `Normal` | `Front Inject` | `Back Inject`.
+- **Request Method:** `GET` | `POST` | `HEAD` | `CONNECT` | `PUT` | `OPTIONS` | `PATCH` | `TRACE`.
+- **Query Modifiers:** `Front Query`, `Back Query`.
+- **Extra Header Checkboxes:**
+  - `Online Host` (`X-Online-Host: [host]`)
+  - `Forward Host` (`X-Forward-Host: [host]`)
+  - `Reverse Proxy` (`X-Forwarded-For: [host]`)
+  - `Keep-Alive` (`Connection: Keep-Alive`)
+  - `User-Agent` (`User-Agent: [ua]`)
+  - `Dual Connect`
+  - `Raw` (`[raw]`)
+  - `WebSocket Upgrade` (`Connection: Upgrade[crlf]Upgrade: websocket`)
+- **Split Mode:** `None` | `Instant Split ([split])` | `Delay Split ([delay_split])`.
+- **One-Tap Tag Insertion Bar:** Clickable chips that insert directly at the cursor position in the Payload Editor:
+  `[host]`, `[port]`, `[host_port]`, `[protocol]`, `[netData]`, `[cr]`, `[lf]`, `[crlf]`, `[lfcr]`, `[ua]`, `[raw]`, `[real_raw]`, `[split]`, `[delay_split]`, `[rotate=a;b]`.
+- **Live Compiler & Syntax Validator:**
+  - Automatically compiles the HTTP payload string as checkboxes change.
+  - Highlights syntax tokens (`GET/CONNECT/HTTP/1.1` in cyan, `[crlf]/[split]` tags in amber, header keys in violet).
+  - **Validator Badge:** Checks for missing `[crlf][crlf]` terminator, unclosed `[brackets]`, or missing `Host:` header.
+  - **Action Buttons:** `Apply to Active Tunnel` (immediately updates HTTP Injector, HTTP Custom, IZPH, and VIP Snipher!), `Copy Payload`, `Simulate Proxy Test`, and `Load Preset Templates` (Cloudflare WS 101, CloudFront Front-Inject, Direct Keep-Alive, Split Anti-DPI).
+
+---
+
+## PART 3 DELIVERABLE CHECKLIST
+Verify before finishing:
+1. All 7 protocol engines (covering all 11 protocols) save cleanly to shared `VpnContext` and immediately reflect in every skin's active protocol pill and connection handshake log.
+2. Real `vmess://`, `vless://`, `trojan://`, `ss://`, and `hysteria2://` URIs parse and re-export accurately.
+3. Custom Payload Generator compiles, validates, simulates HTTP CONNECT responses, and applies live to the active tunnel.
+
+Build Part 3 completely now.
