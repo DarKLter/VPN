@@ -1,0 +1,132 @@
+# PART 1 OF 6 — CORE ENGINE, SHARED STATE, APP SHELL & 4 CUSTOM TUNNEL SKINS
+# Project: OmniTunnel Ultra (8-in-1 Multi-VPN, Custom Tunneling & Self-Hosted Server Super-App)
+
+You are building **OmniTunnel Ultra** incrementally across 6 sequential prompts using **React, TypeScript, Tailwind CSS, and Lucide Icons**.
+This is **Part 1 of 6**. Build a rock-solid, cleanly modularized TypeScript codebase so Parts 2–6 drop in smoothly with zero refactoring.
+
+**STRICT PART 1 RULES:**
+- Zero placeholder buttons, zero dead links, zero TypeScript errors.
+- Every drawer item, modal trigger, switch, and tab created in Part 1 must be wired to shared application state (`VpnAppContext`) and render either its Part 1 screen or a cleanly structured module mount point ready for Parts 2–6 (never an empty white page).
+- Persist all state cleanly in `localStorage` under `omnitunnel_ultra_v1`.
+
+---
+
+## 1. MODULAR FILE & TYPE ARCHITECTURE (`src/types/vpn.ts` & `src/context/VpnContext.tsx`)
+
+Define complete, strongly typed interfaces right away so all 6 parts share one unified data model:
+- `VpnSkin`: `'http_injector' | 'http_custom' | 'expressvpn' | 'protonvpn' | 'nordvpn' | 'stronghold' | 'izph_pro' | 'vip_snipher'`
+- `BackgroundTheme`: `'cyber_grid' | 'world_map' | 'topographic' | 'glassmorphism' | 'tactical_hex'`
+- `ConnectionState`: `'disconnected' | 'connecting' | 'connected' | 'reconnecting'`
+- `TunnelProtocol`: `'ssh' | 'vless' | 'vmess' | 'trojan' | 'shadowsocks' | 'dnstt' | 'hysteria2' | 'softether' | 'openvpn' | 'wireguard' | 'udp_custom' | 'direct'`
+- `TunnelModifierFlags`: `{ usePayload: boolean; useHttpProxy: boolean; useTlsStunnel: boolean; useTlsProxy: boolean; useWebSocket: boolean; autoReplace200: boolean; enableDns: boolean; enableIpv6: boolean; antiDpiFragment: boolean; dataCompression: boolean; forwardUdpGw: boolean; }`
+- `ServerNode`: `{ id, name, country, countryCode, flag, city, lat, lng, host, ip, port, pingMs, loadPercent, category: 'free' | 'vpngate' | 'vip' | 'gaming' | 'streaming' | 'secure_core' | 'own', protocols: TunnelProtocol[], signalStrength: 1 | 2 | 3 | 4, ovpnFileIndex?: number, isCustom?: boolean }`
+- `TweakPreset`: `{ id, name, category, protocol: TunnelProtocol, modifiers: Partial<TunnelModifierFlags>, sni: string, remoteProxy: string, payload: string, description: string }`
+- `VpnAccount`: `{ id, username, passwordOrUuid, serverId, protocol: TunnelProtocol, createdAt, expiresAt, dataLimitGb: number | 'unlimited', dataUsedMb: number, maxDevices: number, active: boolean, uri: string }`
+- `SavedConfig`: `{ id, name, format: 'ehi' | 'hc' | 'ovpn' | 'npv4' | 'hat' | 'json', locked: boolean, encryptedBlob?: string, salt?: string, iv?: string, demoPasswordHint?: string, lockFlags: { payload, proxy, sni, credentials }, expiryDate?: string, creatorNote?: string, rawData?: Record<string, unknown>, createdAt: string }`
+- `AdvancedProfile`: `{ id, name, skin: VpnSkin, serverId: string, protocol: TunnelProtocol, tweakId?: string, sni: string, remoteProxy: string, payload: string, dnsPreset: string, killSwitch: boolean, antiDpi: boolean }`
+- `LogEntry`: `{ id, timestamp, level: 'INFO' | 'HANDSHAKE' | 'TRAFFIC' | 'WARN' | 'ERROR', source: string, message: string }`
+- `SpeedTestResult`: `{ id, timestamp, serverName, protocol, pingMs, jitterMs, downloadMbps, uploadMbps }`
+- `AppSettings`: Complete 8-tab settings object (`nightMode`, `mobileFrameMode`, `backgroundTheme`, `showNotificationSpeedBar`, `autoReconnect`, `wakeLock`, `keepAliveSec`, `tcpFastOpen`, `mtu`, `sendBufferKb`, `recvBufferKb`, `udpgwPort`, `tlsFragmentLength`, `tlsFragmentInterval`, `tlsPadding`, `mixedSniCase`, `utlsFingerprint`, `dnsPrimary`, `dnsSecondary`, `dohUrl`, `bypassLan`, `killSwitch`, `netShieldLevel`, `webRtcLock`, `autoConnectUntrustedWifi`, `splitTunnelMode`, `selectedApps`, `blockedPackages`, `hotshareEnabled`, `hotsharePort`).
+
+### Shared Live Tunnel Simulation Engine (Inside `VpnContext.tsx`)
+- Calling `connectTunnel()` transitions `disconnected -> connecting` (1.6s staged handshake streaming live protocol-specific entries into `logs`) `-> connected`.
+- While `connected`:
+  - Tick every 1 second: increment `sessionDurationSec`, generate smooth realistic `downloadKbps` / `uploadKbps` telemetry, accumulate `dailyDataUsedMb` (inspired by `android-vpn-client-ics-openvpn`), push last 30 points into `bandwidthHistory` for live SVG sparklines, and increment `blockedTrackersCount` when NetShield/Threat Protection is enabled.
+  - Set `maskedIp` to the active server's IP/city/country while preserving `realIp`.
+- Pre-populate an initial starter set of **12 multi-country servers** and **8 Plug-and-Play Tweak/Protocol Presets** right in Part 1 so every skin connects immediately out of the box (Part 5 will expand this to 30+ servers + VPN Gate cache).
+
+---
+
+## 2. MASTER APP SHELL, TOP SKIN SWITCHER & NOTIFICATION SPEED BAR
+
+Build `src/components/AppShell.tsx`:
+1. **Collapsible Top Command Bar (Compact, 40px height, hideable to a floating pill):**
+   - Quick-switch buttons for all **8 VPN Skins** with mini brand color dots:
+     `HTTP Injector` | `HTTP Custom` | `ExpressVPN` | `Proton VPN` | `NordVPN` | `Stronghold` | `IZPH PRO` | `VIP Snipher`
+   - Right-side Workspace Controls:
+     - **Viewport Toggle:** `Mobile Frame (412×860)` vs `Full-Screen Desktop Command Center`
+     - **Night/Dark Mode Toggle**
+     - **Quick Jump Pills:** `Dashboard`, `Protocols & Payload`, `Config Unlocker`, `SNI Finder`, `Own Server & VPS`, `Speed & Logs`, `Settings (⚙️)`
+2. **Android Notification-Style Live Speed Bar (Inspired by `gayanvoice/android-vpn-client-ics-openvpn`):**
+   - Optional slim persistent bar at the top of the phone/workspace frame when connected (toggleable in Settings):
+     Shows Shield icon, Active Server Flag + Protocol, `↓ XX.X KB/s`, `↑ XX.X KB/s`, `Timer 00:04:12`, `Today: 142.8 MB`, and a 1-tap `Disconnect` pill.
+3. **Universal Slide-Out Drawer & Modal Router:**
+   - Every skin's `☰` Hamburger Drawer and `⚙️` Settings Gear opens either that skin's authentic slide-out drawer or jumps seamlessly to the active sub-module (`Tunnel Studio`, `Payload Builder`, `Config Vault/Unlocker`, `SNI Finder`, `IP Test/Hunter`, `Servers`, `Accounts`, `Own Web Server / SoftEther RPC / VPS`, `Logs`, `Speed Test`, `Settings`).
+
+---
+
+## 3. BUILD 4 AUTHENTIC CUSTOM TUNNELING SKINS (100% EXACT UI & BUTTON LOCATIONS)
+
+Create a dedicated component for each of the first 4 skins, reproducing their authentic color palettes, typography, button placements, drawers, and sub-tabs:
+
+### Skin 1: `src/skins/HttpInjectorSkin.tsx` (HTTP Injector — Evozi Pro Style)
+- **Theme:** Material dark slate (`#12161E`), royal blue app bar (`#1565C0`), elevated slate cards (`#1C2331`), cyan/emerald active indicators.
+- **Exact Top Bar:**
+  - **Top-Left:** `☰` Drawer (`Payload Generator`, `Host Checker / SNI Finder`, `IP Hunter`, `Servers`, `Hotshare`, `Config Inspector`, `SoftEther RPC`, `VPS Setup`, `Settings`, `About`).
+  - **Top-Center:** `HTTP Injector` + active config filename badge (e.g., `sg-ws-tls.ehi`).
+  - **Top-Right (Left -> Right):** Config File Icon (dropdown: `Import Config`, `Export / Lock Config`, `Clear Config`, `Config Inspector`), `⚙️` Settings Gear, `⋮` Overflow Menu (`Clear Data`, `Restore Default`, `Remote JSON Sync`).
+- **Sub-Tabs directly under Top Bar:** `HOME` | `LOG` | `TOOLS` | `SERVERS`.
+- **HOME Tab Exact Layout:**
+  - **Tunnel Type Selector Card (Top):** Tapping opens the **Tunnel Type Matrix Modal** with primary radio options (`SSH`, `V2Ray / Xray`, `Shadowsocks`, `DNS (DNSTT)`, `Hysteria 2`, `SoftEther SSL-VPN`, `OpenVPN`, `WireGuard`, `Direct`) + modifier checkboxes (`Custom Payload`, `HTTP Proxy`, `TLS/SSL (Stunnel)`, `TLS/SSL Proxy`, `WebSocket (WS)`).
+  - **Custom Payload Card:** Monospace editable syntax-highlighted payload preview + Pencil icon jumping straight to the Payload Generator.
+  - **Remote Proxy & SNI Row:** Side-by-side inputs (`Remote Proxy IP:Port` and `SNI / Server Name`) + quick swap/clear icons.
+  - **Quick Toggles Strip:** Checkboxes for `Start SSH`, `DNS (Default/Custom)`, `Auto Reconnect`, `Data Compression`, `UDPGW`.
+  - **Primary Footer Bar:** Full-width **`START`** button (switches to crimson **`STOP`** when connected), session timer, daily data counter, and live `↓ KB/s` / `↑ KB/s` telemetry bar.
+
+### Skin 2: `src/skins/HttpCustomSkin.tsx` (HTTP Custom — AIO Tunnel Style)
+- **Theme:** High-density technical dark navy (`#0D1117`), deep steel-blue header (`#1E3A5F`), amber protocol tags, neon green connected indicator.
+- **Exact Top Bar:**
+  - **Top-Left:** `☰` Drawer (`SSH Settings`, `V2Ray/Xray Settings`, `OpenVPN Settings`, `SlowDNS / DNSTT`, `Hysteria 2`, `SoftEther SSL`, `UDP Custom`, `Per-App Filter`, `Share Net (Hotspot)`, `Anti-DPI Fragment`, `Remote JSON Panel`).
+  - **Top-Center:** `HTTP Custom` + active protocol badge.
+  - **Top-Right:** `[+]` Config Manager menu (`Open Config .hc`, `Save / Lock Config`, `Inspect & Unlock`, `Clear / Reset`), `⚙️` Settings Gear.
+- **Main Screen Exact Layout:**
+  - **Compact Server Credential Bar:** Monospace input `host:port@user:pass` with Show/Hide Password eye icon and Quick Paste button.
+  - **2-Column Feature Checkbox Matrix:**
+    `Use Payload` | `SSL/TLS (SNI)`
+    `V2Ray / Xray` | `UDP Custom`
+    `SlowDNS (DNSTT)` | `OpenVPN`
+    `SoftEther SSL` | `Hysteria 2`
+    `Enable DNS` | `Auto Replace (200 OK)`
+    `Anti-DPI Fragment` | `Enable IPv6`
+  - **Action Row:** Prominent **`CONNECT`** / **`DISCONNECT`** button flanked by **`PAYLOAD`** and **`SNI / PROXY`** quick-edit buttons.
+  - **Inline Mini-Log & Daily Stats Card:** Shows last 5 live log lines, Download/Upload speed, Daily Data MB, and Masked IP.
+  - **Bottom Tabs:** `MAIN` | `LOG` | `TOOLS` | `ACCOUNT`.
+
+### Skin 7: `src/skins/IzphProSkin.tsx` (IZPH VPN PRO Style)
+- **Theme:** Cyber deep navy (`#071426`), glowing electric cyan (`#00E5FF`) outlines, glassmorphism cards, gradient buttons.
+- **Exact Top Bar:**
+  - **Top-Left:** `☰` Drawer (`Account Login / Create Own`, `Custom Payload & SNI`, `V2Ray / Xray Manager`, `SoftEther / OpenVPN`, `Config Inspector & Unlocker`, `VPS Setup Scripts`, `Settings`).
+  - **Top-Center:** `IZPH VPN PRO` + metallic gold `PRO v2026` badge.
+  - **Top-Right:** Online Config Sync (`↻` triggers toast + refreshes presets), Live Log (`>_`), `⚙️` Settings Gear.
+- **Main Dashboard Exact Layout:**
+  - **Glowing Circular Power Core:** Animated neon cyan/emerald ring displaying `CONNECTED` / `DISCONNECTED`, elapsed timer (`00:00:00`), and dual glowing pills (`↓ DL` | `↑ UP`).
+  - **Dual Selector Cards (Signature Layout):**
+    - **Card 1 — Server Selector:** Country Flag, Server Name, Load % bar, live Ping ms, tapping opens Server Picker modal.
+    - **Card 2 — Tweak / Network / Protocol Preset Selector:** Searchable modal selector for plug-and-play presets (`All-Country Auto Direct`, `TLS/SSL SNI CloudFront`, `WebSocket + Cloudflare CDN`, `V2Ray VLESS-Reality`, `VMess WS-TLS`, `SoftEther SSL-VPN HTTPS`, `Hysteria 2 High-Speed UDP`, `SlowDNS / DNSTT`, `Custom Payload Mode`).
+  - **Quick Action Strip (4 Buttons):** `Own Account`, `Sync Panel`, `Speed Test`, `SNI Finder`.
+- **Bottom Tabs:** `HOME` | `PAYLOAD/V2RAY` | `LOGS` | `TOOLS` | `SETTINGS`.
+
+### Skin 8: `src/skins/VipSnipherSkin.tsx` (VIP Snipher Pro Style)
+- **Theme:** Luxury dark carbon (`#0A0A0F`), metallic gold (`#F5B041`) and crimson (`#E53935`) highlights, subtle animated radar sweep CSS backdrop.
+- **Exact Top Bar:**
+  - **Top-Left:** `☰` Drawer (`VIP Account Creator`, `Own Web Server Sync`, `Config Locker & Unlocker`, `SNI / Host Scanner`, `SoftEther Admin RPC`, `VPS Installer Scripts`, `Settings`).
+  - **Top-Center:** Crown icon + `VIP SNIPHER PRO`.
+  - **Top-Right:** Cloud Update (`☁️`), Speed Gauge (`⚡`), `⚙️` Settings Gear.
+- **Main Dashboard Exact Layout:**
+  - **VIP Radar Power Core:** Gold-rimmed pulsing connect button with active protocol pill, masked IP, and real-time throughput indicator.
+  - **VIP Server Selector + `Auto Best Ping` Button:** Instantly selects lowest-latency server.
+  - **Protocol & Mode Preset Selector:** Direct switcher across all tunnel modes.
+  - **Inline Quick-Toggle Pills:** `Custom Payload`, `SSL/TLS SNI`, `V2Ray/Xray`, `Auto-Ping`, `Anti-DPI`.
+  - **Live Mini-Console & Bandwidth SVG Sparkline** right on the dashboard.
+- **Bottom Tabs:** `CONNECT` | `TUNNEL & PAYLOAD` | `SNI & UNLOCKER` | `OWN SERVER` | `LOGS`.
+
+---
+
+## PART 1 DELIVERABLE CHECKLIST
+Before finishing Part 1, verify:
+1. App compiles cleanly with zero TypeScript warnings.
+2. Users can switch between `HTTP Injector`, `HTTP Custom`, `IZPH VPN PRO`, and `VIP Snipher Pro` (and see placeholders ready for Skins 3–6 to be upgraded in Part 2).
+3. Clicking `START` / `CONNECT` on ANY skin runs the live staged handshake, streams logs, increments the timer & daily usage, updates the Notification Speed Bar, and renders live bandwidth sparklines.
+4. Mobile Frame vs. Desktop Full-Screen toggle works cleanly without overflow.
+
+Build Part 1 completely now.

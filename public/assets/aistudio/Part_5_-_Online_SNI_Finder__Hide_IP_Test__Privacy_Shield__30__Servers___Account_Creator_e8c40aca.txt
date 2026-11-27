@@ -1,0 +1,102 @@
+# PART 5 OF 6 — ONLINE SNI/HOST DIAGNOSTIC FINDER, HIDE IP & PRIVACY SHIELD, 30+ SERVERS + VPN GATE & OWN ACCOUNT CREATOR
+# Project: OmniTunnel Ultra (Continuing directly on Parts 1–4)
+
+Continue building **OmniTunnel Ultra** without breaking any Parts 1–4 modules.
+In **Part 5 of 6**, we build:
+1. The **Online SNI / Host & Payload Diagnostic Finder** (using real browser DNS-over-HTTPS + HTTPS reachability timing).
+2. The **Hide IP, Real Public IP Address Test (`FreeVPN-App-Flutter`), IP Hunter & Privacy Protection Suite** (with Split Tunneling & Hotshare QR).
+3. The **30+ Plug-and-Play Multi-Country Server Directory + VPN Gate Public Node Cache**.
+4. The **Create Own VPN Account Portal** (with live UUID v4 generator, scannable SVG QR codes, and 1-click connect).
+
+---
+
+## 1. ONLINE SNI / HOST & PAYLOAD DIAGNOSTIC FINDER (`src/modules/SniHostFinder.tsx`)
+
+Build a real, browser-powered network host & CDN diagnostic scanner:
+- **Scan Input & Preset Lists:**
+  - Single-host input OR multi-line batch textarea (`Paste 1 domain per line`).
+  - **Quick-Load Curated CDN Diagnostic Lists:**
+    - `Cloudflare Edge` (`cloudflare.com`, `1.1.1.1`, `workers.dev`, `pages.dev`, `cdnjs.cloudflare.com`)
+    - `Amazon CloudFront` (`d111111abcdef8.cloudfront.net`, `aws.amazon.com`, `cloudfront.net`)
+    - `Fastly CDN` (`fastly.com`, `fastly.net`, `github.githubassets.com`)
+    - `Google Cloud / GStatic` (`www.gstatic.com`, `fonts.googleapis.com`, `cloud.google.com`)
+    - `Akamai & Global Edge` (`akamai.com`, `microsoft.com`, `apple.com`, `cdn.jsdelivr.net`)
+  - **DNS Resolver Toggle:** `Cloudflare DoH (cloudflare-dns.com/dns-query)` vs `Google DoH (dns.google/resolve)`.
+- **Real Asynchronous Probing Engine:**
+  - For each domain, performs a **real `fetch()` DNS-over-HTTPS query** (`type=A` and `type=CNAME`) to extract real IPv4 addresses and detect CDN signatures (`Cloudflare`, `CloudFront`, `Fastly`, `Akamai`, `Google`, `Direct`).
+  - Runs a timed HTTPS reachability probe using `performance.now()` (`fetch(https://domain, { mode: 'no-cors' })` with clean 4s `AbortController` timeout) to measure live TLS/HTTPS latency in milliseconds (with graceful offline fallback note if the user has no internet).
+- **Interactive Results Table (Sortable by Latency or Status):**
+  - Columns: `Hostname`, `Resolved IP(s)`, `CNAME / CDN Detected`, `TLS Reachable`, `Latency (ms)`, `Status Badge` (`ALIVE / CDN READY`, `TLS OK`, `UNREACHABLE / TIMEOUT`), and **`Auto-Config`** action button.
+- **1-Click Auto-Configure Modal/Drawer (On Any Reachable Host):**
+  - Lets the user choose how to apply the discovered host:
+    1. **`Apply as TLS/SSL SNI (Stunnel)`** — Sets SNI + enables TLS/SSL Stunnel modifier.
+    2. **`Build WebSocket + CDN Payload`** — Auto-compiles `GET / HTTP/1.1[crlf]Host: <host>[crlf]Connection: Upgrade[crlf]Upgrade: websocket[crlf][crlf]` and sets it as the active payload.
+    3. **`Apply to Xray VLESS/VMess Host & SNI`** — Updates the active Xray/V2Ray config SNI + WS Host header.
+  - Immediately updates `VpnContext` and shows a confirmation toast with a 1-tap `Connect Now` button!
+
+---
+
+## 2. HIDE IP, LIVE IP ADDRESS TEST, IP HUNTER & PRIVACY SHIELD (`src/modules/PrivacyAndIpSuite.tsx`)
+
+### A. Real Public IP Test & Hide-IP Comparator (`FreeVPN-App-Flutter` Architecture)
+- Fetches real Public IP on mount & on clicking **`Run IP Address Test`** via `https://api.ipify.org?format=json` (and geo info via fallback-safe lookup, cleanly falling back to a realistic local readout if offline/blocked).
+- Displays a crisp side-by-side comparison card:
+  - **Your Real ISP Connection:** Real IP, ISP/Location, Status (`EXPOSED` when disconnected / `SHIELDED` when connected).
+  - **Protected VPN Tunnel Exit:** Active Server Virtual IP, Country Flag & City, Encryption Cipher (`AES-256-GCM / XTLS-Vision`), and Leak Audit Badges (`DNS Leak: Protected`, `WebRTC: Guarded`, `IPv6: Isolated`).
+
+### B. IP Hunter Tool
+- Input for target local/ISP IP prefixes separated by semicolons (e.g., `100.80.;100.96.;10.112.;172.16.`).
+- **`Start Hunt`** / **`Stop`** button that simulates rapid IP lease rotation with a live attempt counter, timestamped hunt log, and an instant emerald **`TARGET IP FOUND!`** alert banner when matched.
+
+### C. Privacy, Split Tunneling & Hotshare (Wi-Fi Tethering) Panel
+- **Security Switches:** `Kill Switch (Network Lock)`, `DNS Leak Protection`, `WebRTC Leak Guard`, `NetShield / Threat Protection` (with live blocked Ads/Trackers/Malware counters), `Auto-Connect on Untrusted Wi-Fi`.
+- **DNS Resolver Selector:** `Cloudflare 1.1.1.1`, `Google 8.8.8.8`, `Quad9 9.9.9.9`, `AdGuard DNS (Ad-Blocking)`, or `Custom IPv4/IPv6 + DoH`.
+- **Per-App Split Tunneling & Blocked Packages (`android-vpn-client-ics-openvpn` Pattern):**
+  - Mode selector: `Bypass Selected Apps` | `Tunnel Only Selected Apps` | `Blocked P2P / Torrent List` (synced with `appdetails.json` `blocked` array!).
+  - Searchable list of 16 common mobile/desktop apps (`Chrome`, `YouTube`, `Netflix`, `Mobile Legends`, `PUBG Mobile`, `WhatsApp`, `Telegram`, `Banking App`, `Spotify`, `Discord`, `BitTorrent`, `uTorrent`, etc.) with checkboxes.
+- **Hotshare / Share Net (Local Proxy Tethering):**
+  - Toggle `Enable Hotshare Proxy`, editable Local Port (`8080` / `10808`), Local LAN IP display (`192.168.43.1:8080`), copyable proxy setup instructions, and a crisp **Scannable SVG QR Code** encoding the proxy details.
+
+---
+
+## 3. 30+ PLUG-AND-PLAY ALL-COUNTRY SERVERS + VPN GATE CACHE (`src/modules/ServerDirectory.tsx`)
+
+Upgrade the server list in `VpnContext` and build a full searchable **Global Server Directory**:
+- **30+ Ready-to-Connect Servers Across All Regions:**
+  - **Asia-Pacific:** Philippines (Manila, Cebu), Singapore (SG-01 Gaming, SG-02 Ultra), Japan (Tokyo, Osaka), South Korea (Seoul), Hong Kong, Taiwan (Taipei), India (Mumbai), Indonesia (Jakarta), Vietnam (Hanoi), Australia (Sydney).
+  - **Americas:** USA (New York, Los Angeles, Dallas, Miami), Canada (Toronto), Brazil (São Paulo), Mexico (Mexico City).
+  - **Europe:** UK (London), Germany (Frankfurt), Netherlands (Amsterdam), France (Paris), Switzerland (Zurich — Secure Core), Iceland (Reykjavik — Secure Core), Sweden (Stockholm — Secure Core), Spain (Madrid).
+  - **Middle East & Africa:** UAE (Dubai), Turkey (Istanbul), South Africa (Johannesburg).
+  - **VPN Gate Public Nodes Tab (`FreeVPN-App-Flutter` Pattern):** 6 dedicated public VPN Gate volunteer relay servers (`vpngate-jp-01`, `vpngate-kr-02`, `vpngate-us-03`, `vpngate-th-04`, `vpngate-vn-05`, `vpngate-de-06`) with **Local Cache Timestamp** and **`Refresh VPN Gate Cache`** button!
+- **Filter Tabs:** `All (30+)` | `Fastest` | `Free Plug & Play` | `VPN Gate` | `VIP` | `Gaming` | `Streaming` | `Secure Core` | `My Own Servers`.
+- **Interactive Actions:**
+  - **`Ping All Servers`** button that runs a staggered live latency sweep and updates every server's ping ms & signal bars.
+  - **`Auto-Select Best Server`** button.
+  - **`+ Add Custom Server`** modal so users can add their own VPS IP/domain directly into `My Own Servers`.
+
+---
+
+## 4. OWN VPN ACCOUNT CREATOR & MANAGEMENT PORTAL (`src/modules/AccountPortal.tsx`)
+
+Build a full **Create Own VPN Account** module:
+- **Account Generator Form:**
+  - `Username`, `Password` or **`Generate UUID v4`** button.
+  - `Assign Server` (pick any of the 30+ servers or your own custom VPS).
+  - `Protocol`: `VLESS-Reality`, `VMess-WS`, `SSH / Stunnel`, `SoftEther SSL-VPN`, `OpenVPN`, `Shadowsocks-2022`, `Hysteria 2`, `DNSTT`.
+  - `Validity`: `3 Days` | `7 Days` | `30 Days` | `90 Days` | `Lifetime`.
+  - `Bandwidth Quota`: `50 GB` | `200 GB` | `1 TB` | `Unlimited`.
+  - `Max Devices`: `1` to `10`.
+  - **`Create VPN Account`** button -> automatically builds the valid share URI (`vless://`, `vmess://`, `ss://`, `hysteria2://`, `ssh://`, etc.) and saves it into `localStorage`.
+- **Live Accounts Management Table:**
+  - Displays all created accounts (pre-seeded with 3 ready-to-use demo accounts) with Active/Expired badge, expiry countdown, data usage progress bar, **`Copy URI`**, **`Show SVG QR Code`** modal, **`Connect Using Account`** (loads credentials + server + protocol and starts connecting!), and **`Revoke / Delete`**.
+
+---
+
+## PART 5 DELIVERABLE CHECKLIST
+Verify before finishing:
+1. Online SNI / Host Finder performs real Cloudflare/Google DoH DNS lookups and real HTTPS timing probes, and 1-click Auto-Config pushes directly to the active tunnel.
+2. IP Address Test fetches real public IP, IP Hunter runs interactively, and Split Tunneling / Hotshare QR work cleanly.
+3. All 30+ servers + VPN Gate cache appear across the Directory, World Map pins, and every skin's Server Picker.
+4. Own Account Creator creates working accounts with SVG QR codes and 1-click Connect.
+
+Build Part 5 completely now.

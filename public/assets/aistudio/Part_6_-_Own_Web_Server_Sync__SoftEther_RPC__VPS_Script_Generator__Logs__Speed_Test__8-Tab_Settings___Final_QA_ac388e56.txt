@@ -1,0 +1,98 @@
+# PART 6 OF 6 — OWN WEB SERVER SYNC, SOFTETHER JSON-RPC CONSOLE, VPS INSTALLER GENERATOR, LIVE LOGS, SPEED TEST, 8-TAB SETTINGS & FINAL QA
+# Project: OmniTunnel Ultra (Final Part — Completing the 100% Production App)
+
+This is **Part 6 of 6 (Final Part)** of **OmniTunnel Ultra**.
+We are completing the remaining self-hosted server infrastructure, diagnostics, full 8-tab Settings + Saved Profiles engine, and performing final end-to-end wiring and QA across all 8 skins and all 4 GitHub repo architectures.
+
+---
+
+## 1. CONNECT TO OWN WEB SERVER & SELF-HOSTED VPS SUITE (`src/modules/OwnServerSuite.tsx`)
+
+Organize into **4 Comprehensive Tabs**:
+
+### Tab A: Remote JSON Web Server Sync (`gayanvoice/android-vpn-client-ics-openvpn` Standard)
+- Implements the exact two-file remote configuration architecture from `android-vpn-client-ics-openvpn`:
+  - Editable URL inputs for **`appdetails.json`** and **`filedetails.json`** (plus a 1-click `"Load Sample Remote Panel"` button).
+  - **Live Interactive JSON Editor** for `appdetails.json` containing the exact 4 sections:
+    - `ads` (`boolean`)
+    - `update` (`{ version, title, description, size }` — changing `version` triggers a live authentic **Update Available Banner/Modal** preview!)
+    - `blocked` (`[{ id, packageName }]` — syncing automatically updates the Split-Tunneling Blocked Apps list!)
+    - `free` (`[{ city, image, signal, file }]` — maps each server to its `.ovpn` index in `filedetails.json`).
+  - **Live Interactive JSON Editor** for `filedetails.json` containing indexed `.ovpn` / tunnel configs.
+  - **`Sync From Server`** & **`Push Local Changes`** buttons that parse and immediately hydrate `VpnContext` servers, blocked apps, and update state.
+
+### Tab B: SoftEther VPN HTML5 Web Admin & JSON-RPC 2.0 Console (`SoftEtherVPN` Standard)
+- Connection panel: `Server Endpoint` (`https://your-vps:5555/api`), `Virtual Hub` (`DEFAULT`), `Admin Password`, `Test JSON-RPC Connection` button (supports live fetch attempt with seamless built-in local SoftEther Server Simulator fallback when running offline/CORS).
+- **Interactive JSON-RPC 2.0 Command Deck:**
+  - Clickable RPC methods with editable parameter forms:
+    - `GetServerInfo` (displays SoftEther Developer Edition build, cipher suite, active ports, AES-NI status)
+    - `EnumHub` / `CreateHub` (create new Virtual Hubs live)
+    - `EnumUser` / `CreateUser` (creates a user inside the Virtual Hub and optionally syncs it straight into the App's Account Portal!)
+    - `EnumSession` / `DisconnectSession` (shows live connected L2/L3 sessions with IP, protocol, and throughput)
+    - `EnableSecureNAT` / `SetDDnsClient` (configure Embedded Dynamic DNS hostname).
+  - Side-by-side **Raw JSON-RPC 2.0 Request Payload** & **Formatted JSON-RPC Response Console** with 1-click Copy.
+
+### Tab C: V2Ray / Xray Subscription URL Sync
+- Input for remote Subscription URL (`https://your-panel.com/sub/token`) + optional `API Token` + `Auto-Sync Interval` (`Manual`, `6h`, `24h`).
+- Supports pasting a raw Base64 subscription string (decodes multiple `vless://`, `vmess://`, `trojan://`, `ss://`, `hysteria2://` lines at once!) OR clicking **`Test Sync Demo Panel`** to pull 5 fresh high-speed nodes directly into `My Own Servers` and `Accounts`.
+
+### Tab D: 1-Click Self-Hosted Linux VPS Deployment Script Generator
+- Interactive server stack builder for **Ubuntu 22.04/24.04** or **Debian 12**:
+  - Inputs: `VPS Domain / Public IP`, `Admin Email (for Let's Encrypt TLS)`, `SSH/Stunnel Port (443/2222)`, `Xray TLS Port (443)`, `SoftEther RPC Port (5555)`, `Hysteria 2 UDP Port (8443)`, `DNSTT Nameserver Domain (ns1.yourdomain.com)`.
+  - Stack Checkboxes:
+    - `Xray-Core (VLESS XTLS-Vision + REALITY + VMess WS)`
+    - `OpenSSH + Dropbear + Stunnel4 + WebSocket Proxy (Port 80/443)`
+    - `SoftEther VPN Server (SSL-VPN + L2TP/IPsec + WireGuard + JSON-RPC API)`
+    - `OpenVPN Multi-User Server (TCP/UDP)`
+    - `Shadowsocks-2022 (AEAD-Blake3)`
+    - `Hysteria 2 (QUIC + Salamander Obfuscation)`
+    - `DNSTT SlowDNS Server`
+    - `3x-ui Web Admin Panel`
+    - `TCP BBR Congestion Control & UFW Firewall Rules`
+- Dynamically compiles a clean, well-commented, **production-structured Bash installer script (`.sh`)** + matching **Client Import JSON/URI Bundle**, complete with **`Copy Script`**, **`Download install-omnitunnel-vps.sh`**, and **`Import Matching Client Config`**.
+
+---
+
+## 2. LIVE DIAGNOSTIC TERMINAL LOG & REAL-TIME SPEED TEST
+
+### A. Protocol-Accurate Live Terminal Log (`src/modules/LiveTerminalLog.tsx`)
+- High-contrast monospace console (`#05080F`) with color-coded timestamps and log levels (`INFO` blue, `HANDSHAKE` cyan, `TRAFFIC` emerald, `WARN` amber, `ERROR` crimson).
+- Upgrade `VpnContext` handshake logging so every protocol prints authentic, technically accurate step-by-step lines:
+  - `SSH + Payload`: TUN init -> DNS -> HTTP CONNECT + Custom Payload injection -> `HTTP/1.1 101 Switching Protocols` / `200 Connection Established` -> TLSv1.3 SNI -> SSH Curve25519 -> TUNNEL UP.
+  - `V2Ray / Xray VLESS-Reality`: Xray-Core init -> uTLS `chrome` fingerprint -> REALITY `pbk`/`sid` verification -> XTLS-Vision direct copy -> TUNNEL UP.
+  - `SoftEther`: HTTPS SSL-VPN session -> Virtual Hub auth -> AES-256-GCM / RSA-4096 -> L3 IP-Routing / NAT-T -> TUNNEL UP.
+  - `DNSTT`: DoH/UDP resolver bind -> NS domain TXT query -> Noise protocol key verification -> TUNNEL UP.
+  - `Hysteria 2`: QUIC v1 UDP socket -> Salamander obfuscator -> Brutal congestion control -> TUNNEL UP.
+  - `OpenVPN / WireGuard`: TLS-Auth / Noise_IKpsk2 handshake -> Virtual IP assigned -> TUNNEL UP.
+- Controls: Filter pills (`ALL`, `INFO`, `HANDSHAKE`, `TRAFFIC`, `WARN/ERR`), search box, `Auto-Scroll` switch, `Copy Log`, `Export .txt`, and `Clear`.
+
+### B. Real-Time Internet Speed Test & History (`src/modules/SpeedTestStudio.tsx`)
+- Animated **Radial SVG Speedometer Gauge** (`0` to `500+ Mbps`) with smooth needle sweep and glowing arc.
+- Staged test runner: `1. Ping & Jitter` -> `2. Download Speed` -> `3. Upload Speed` (uses timed browser fetch probe with seamless adaptive fallback if CORS/offline blocks, scaling realistically with the active server's latency and VPN Accelerator status).
+- Live dual-line SVG throughput graph (`Download` in cyan/emerald, `Upload` in violet/amber).
+- Persistent **Speed Test History Table** showing Timestamp, Active Server, Protocol, Ping, Jitter, Download Mbps, Upload Mbps, plus a `Clear History` button.
+
+---
+
+## 3. COMPLETE 8-TAB SETTINGS & ONE-TAP ADVANCED PROFILES (`src/modules/SettingsSuite.tsx`)
+
+Wired to the `⚙️` Settings button on **every single one of the 8 skins**:
+1. **Tab 1 — UI Skin & Background:** Visual card gallery for all 8 skins (`HTTP Injector`, `HTTP Custom`, `ExpressVPN`, `Proton VPN`, `NordVPN`, `Stronghold VPN`, `IZPH VPN PRO`, `VIP Snipher Pro`), Mobile Frame vs. Desktop Full-Screen toggle, Night/Dark Mode, Live Speed Notification Bar toggle, and 5 Animated Background previews.
+2. **Tab 2 — Saved Advanced Profiles:** Create, edit, delete, and **1-Tap Activate** custom profiles that bundle `(Skin + Server + Protocol + Tweak/Payload + SNI + DNS + Kill Switch + Anti-DPI)`. Pre-seed 4 smart profiles (`PH Low-Ping Gaming`, `Strict Privacy Multi-Hop`, `Stealth Anti-DPI Cloudflare WS`, `Self-Hosted SoftEther Office`).
+3. **Tab 3 — Tunnel & Performance:** Auto-Reconnect, WakeLock, Keep-Alive Interval, TCP Fast Open, Data Compression, Forward UDP (`UDPGW:7300`), Custom MTU slider (`1280–1500`), Send/Receive Buffer KB.
+4. **Tab 4 — Anti-DPI & Obfuscation:** TLS Fragmentation (`Length`, `Interval ms`), TLS Padding/Noise, Mixed SNI Case, uTLS Browser Fingerprint spoofing, HTTP Response Patching (`200 OK` / `101 Switching Protocols`).
+5. **Tab 5 — DNS & Routing:** IPv4/IPv6 DNS presets, Custom DoH URL, Bypass LAN & Local Subnets, GeoIP Routing Rules (`Direct` / `Proxy` / `Block` editable rule table).
+6. **Tab 6 — Security & Privacy:** Kill Switch, NetShield / Threat Protection level, WebRTC Leak Lock, Auto-Connect on Untrusted Wi-Fi.
+7. **Tab 7 — Split Tunneling & Blocked Apps:** Direct link/controls for Per-App Filter & `appdetails.json` blocked packages.
+8. **Tab 8 — Hotshare, Backup & Factory Reset:** Local Proxy Hotshare toggle/port, **Export Full App Backup (`.json`)**, **Import Backup (`.json`)**, and **Factory Reset** with confirmation modal.
+
+---
+
+## 4. FINAL END-TO-END WIRING & QA VERIFICATION
+
+Perform a complete audit across the entire codebase before concluding:
+1. Verify every button, drawer menu item, bottom nav tab, and `⚙️` Settings gear on **all 8 skins** opens the exact target screen/modal with zero dead links or broken states.
+2. Verify switching skins mid-connection preserves the active tunnel, live timer, daily usage MB, live sparklines, masked IP, and terminal logs with zero flicker.
+3. Verify zero TypeScript errors, zero unhandled promise rejections (especially in DoH DNS lookups, IP check, Web Crypto decryption, and Speed Test), and zero horizontal overflow in both **Mobile Frame (412px)** and **Desktop Command Center** views.
+
+Build Part 6 completely and finalize **OmniTunnel Ultra** now!

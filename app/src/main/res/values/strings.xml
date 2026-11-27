@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OmniTunnel Ultra</string>
+    <string name="cd_open_drawer">Open navigation drawer</string>
+    <string name="cd_open_settings">Open settings</string>
+    <string name="cd_config_menu">Open config menu</string>
+    <string name="cd_more_options">More options</string>
+    <string name="cd_toggle_theme">Toggle dark or light theme</string>
+    <string name="cd_toggle_viewport">Toggle mobile frame or full workspace</string>
+    <string name="cd_connect_tunnel">Connect or disconnect tunnel</string>
+    <string name="cd_sync_configs">Sync online configs</string>
+    <string name="cd_open_logs">Open live logs</string>
+    <string name="cd_speed_test">Run speed test</string>
+    <string name="cd_toggle_password">Toggle password visibility</string>
+    <string name="cd_paste_credentials">Paste credentials from clipboard</string>
+    <string name="cd_swap_proxy_sni">Swap remote proxy and SNI</string>
+    <string name="cd_clear_field">Clear input field</string>
+    <string name="cd_edit_payload">Edit custom payload</string>
+    <string name="cd_close_dialog">Close dialog</string>
+    <string name="cd_back_to_dashboard">Return to dashboard</string>
+    <string name="watchdog_channel_name">Tunnel Auto-Reconnect Watchdog</string>
+    <string name="watchdog_channel_desc">Monitors network changes and restores dropped VPN tunnels automatically.</string>
+    <string name="watchdog_action_reconnect">Reconnect</string>
+    <string name="watchdog_action_stop">Stop</string>
+    <string name="cd_watchdog_settings">Open auto-reconnect watchdog settings</string>
+    <string name="killswitch_channel_name">Kill Switch Network Lock Alerts</string>
+    <string name="killswitch_channel_desc">High-priority alerts when OmniTunnel blocks all internet traffic during unexpected drops.</string>
+    <string name="killswitch_action_unlock">Unlock &amp; Stop</string>
+    <string name="cd_killswitch_lock">Kill Switch network lock active</string>
+    <string name="cd_toggle_tunnel_health">Expand or collapse tunnel health chart</string>
+    <string name="cd_probe_tunnel_health">Run active ICMP probe now</string>
+    <string name="cd_smart_connect">Run Smart Connect across 3 closest regional hubs</string>
+    <string name="cd_change_origin">Change map origin node location</string>
+    <string name="cd_killswitch_status_pill">Kill Switch status indicator and quick controls</string>
+    <string name="cd_toggle_bandwidth_trends">Expand or collapse bandwidth usage trends card</string>
+    <string name="cd_bandwidth_chart">Interactive daily and weekly VPN bandwidth usage chart</string>
+    <string name="cd_protocol_optimizer">Select optimized VPN protocol for restricted networks</string>
+    <string name="cd_tunnel_throttle">Toggle battery-saving tunnel throttle</string>
+    <string name="cd_tunnel_heatmap">Real-time 60-minute tunnel packet loss heatmap</string>
+    <string name="cd_probe_heatmap_now">Run immediate probe to update tunnel heatmap</string>
+    <string name="cd_reset_heatmap">Reset 60-minute tunnel heatmap history</string>
+    <string name="cd_auto_connect_rules">Wi-Fi and public network auto-connect VPN rules</string>
+    <string name="cd_refresh_wifi_status">Refresh current Wi-Fi network status</string>
+    <string name="cd_add_autoconnect_rule">Add a new Wi-Fi SSID auto-connect rule</string>
+    <string name="cd_test_autoconnect_rule">Test triggering this auto-connect rule now</string>
+    <string name="cd_delete_autoconnect_rule">Delete this Wi-Fi auto-connect rule</string>
+</resources>
