@@ -1,5 +1,8 @@
 package com.example.ui.components
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -20,10 +23,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +44,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -52,11 +58,13 @@ import com.example.R
 import com.example.model.BackgroundTheme
 import com.example.model.BandwidthSample
 import com.example.model.VpnAppState
+import com.example.service.KillSwitchBus
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OmniCrimson
 import com.example.ui.theme.OmniCyan
 import com.example.ui.theme.OmniEmerald
 import com.example.ui.theme.OmniGold
+import com.example.viewmodel.VpnViewModel
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.max
@@ -495,6 +503,63 @@ fun NotificationSpeedBar(
                     fontWeight = FontWeight.Bold
                 )
             }
+        }
+    }
+}
+
+/**
+ * Shared chart legend indicator dot used across Tunnel Health and Bandwidth Trends charts.
+ */
+@Composable
+fun ChartLegendDot(label: String, color: Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Text(
+            text = label,
+            fontFamily = JetBrainsMonoFontFamily,
+            fontSize = 9.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/**
+ * Shared Android VpnService consent & Kill Switch toggle action preventing duplicated
+ * ActivityResultLauncher boilerplate and ensuring every Kill Switch switch requests OS VPN consent cleanly.
+ */
+@Composable
+fun rememberKillSwitchToggleAction(
+    state: VpnAppState,
+    viewModel: VpnViewModel
+): (Boolean) -> Unit {
+    val context = LocalContext.current
+    val vpnConsentLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val granted = result.resultCode == Activity.RESULT_OK || viewModel.refreshVpnPermissionState()
+        viewModel.setKillSwitchEnabled(enabled = granted, consentGranted = granted)
+    }
+    return { enable ->
+        if (enable) {
+            val prepIntent = KillSwitchBus.prepareVpnIntent(context)
+            if (prepIntent != null) {
+                vpnConsentLauncher.launch(prepIntent)
+            } else {
+                viewModel.setKillSwitchEnabled(enabled = true, consentGranted = true)
+            }
+        } else {
+            viewModel.setKillSwitchEnabled(
+                enabled = false,
+                consentGranted = state.killSwitchState.vpnPermissionGranted
+            )
         }
     }
 }

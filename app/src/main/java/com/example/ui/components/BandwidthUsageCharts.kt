@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,23 +19,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AreaChart
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,221 +76,6 @@ import com.example.ui.theme.OmniGold
 import com.example.utils.BandwidthAnalyticsEngine
 import kotlin.math.max
 import kotlin.math.roundToInt
-
-@Composable
-fun BandwidthUsageDashboardCard(
-    state: VpnAppState,
-    onToggleExpanded: () -> Unit,
-    onSelectRange: (BandwidthUsageRange) -> Unit,
-    onSelectChartStyle: (BandwidthChartStyle) -> Unit,
-    onSelectSeriesFilter: (BandwidthSeriesFilter) -> Unit,
-    onOpenFullAnalytics: () -> Unit
-) {
-    val usage = state.bandwidthUsage
-    val isDark = state.settings.nightMode
-    val cardBg = if (isDark) Color(0xFF0A1220) else Color(0xFFF8FAFC)
-    val tileBg = if (isDark) Color(0xFF111C2E) else Color(0xFFEFF6FF)
-
-    val buckets = if (usage.selectedRange == BandwidthUsageRange.DAILY_24H) {
-        usage.hourlyBuckets
-    } else {
-        usage.dailyBuckets
-    }
-    val todayTotalMb = usage.dailyBuckets.lastOrNull()?.totalMb ?: state.dailyDataUsedMb
-    val totalDownloadMb = buckets.sumOf { it.downloadMb }
-    val totalUploadMb = buckets.sumOf { it.uploadMb }
-    val totalPeriodMb = totalDownloadMb + totalUploadMb
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-            .border(1.dp, OmniCyan.copy(alpha = 0.34f), RoundedCornerShape(12.dp))
-            .testTag("dashboard_bandwidth_usage_card"),
-        shape = RoundedCornerShape(12.dp),
-        color = cardBg
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            // === COLLAPSIBLE HEADER BAR ===
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onToggleExpanded)
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .testTag("dashboard_bandwidth_usage_toggle"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.QueryStats,
-                        contentDescription = null,
-                        tint = OmniCyan,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "Bandwidth Trends",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = if (isDark) Color.White else Color(0xFF0F172A),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(OmniCyan.copy(alpha = 0.16f))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "Today ${BandwidthAnalyticsEngine.formatDataVolume(todayTotalMb)}",
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = OmniCyan
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    MiniSparklinePreview(
-                        buckets = usage.hourlyBuckets.takeLast(12),
-                        modifier = Modifier
-                            .width(42.dp)
-                            .height(16.dp)
-                    )
-                    Icon(
-                        imageVector = if (usage.dashboardExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = stringResource(R.string.cd_toggle_bandwidth_trends),
-                        tint = OmniCyan,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            // === EXPANDABLE RECHARTS-STYLE CONTENT ===
-            AnimatedVisibility(visible = usage.dashboardExpanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Range & Style Controls
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            BandwidthUsageRange.entries.forEach { range ->
-                                CompactChartPill(
-                                    label = range.label,
-                                    selected = usage.selectedRange == range,
-                                    accent = OmniCyan,
-                                    onClick = { onSelectRange(range) },
-                                    tag = "dash_bw_range_${range.name.lowercase()}"
-                                )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            BandwidthChartStyle.entries.forEach { style ->
-                                CompactChartPill(
-                                    label = style.label,
-                                    selected = usage.chartStyle == style,
-                                    accent = OmniEmerald,
-                                    onClick = { onSelectChartStyle(style) },
-                                    tag = "dash_bw_style_${style.name.lowercase()}"
-                                )
-                            }
-                        }
-                    }
-
-                    // Interactive Recharts-Style Canvas
-                    RechartsStyleBandwidthChart(
-                        buckets = buckets,
-                        range = usage.selectedRange,
-                        chartStyle = usage.chartStyle,
-                        seriesFilter = usage.seriesFilter,
-                        isDark = isDark,
-                        chartHeight = 165.dp
-                    )
-
-                    // Series Filter + Compact KPI Row + Full Analytics Jump
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        BandwidthMetricTile(
-                            label = "Total",
-                            value = BandwidthAnalyticsEngine.formatDataVolume(totalPeriodMb),
-                            accent = Color.White,
-                            bg = tileBg,
-                            isDark = isDark,
-                            modifier = Modifier.weight(1f)
-                        )
-                        BandwidthMetricTile(
-                            label = "Down",
-                            value = BandwidthAnalyticsEngine.formatDataVolume(totalDownloadMb),
-                            accent = OmniCyan,
-                            bg = tileBg,
-                            isDark = isDark,
-                            modifier = Modifier.weight(1f)
-                        )
-                        BandwidthMetricTile(
-                            label = "Up",
-                            value = BandwidthAnalyticsEngine.formatDataVolume(totalUploadMb),
-                            accent = OmniEmerald,
-                            bg = tileBg,
-                            isDark = isDark,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            BandwidthSeriesFilter.entries.forEach { filter ->
-                                CompactChartPill(
-                                    label = filter.label,
-                                    selected = usage.seriesFilter == filter,
-                                    accent = when (filter) {
-                                        BandwidthSeriesFilter.DOWNLOAD -> OmniCyan
-                                        BandwidthSeriesFilter.UPLOAD -> OmniEmerald
-                                        BandwidthSeriesFilter.ALL -> OmniGold
-                                    },
-                                    onClick = { onSelectSeriesFilter(filter) },
-                                    tag = "dash_bw_filter_${filter.name.lowercase()}"
-                                )
-                            }
-                        }
-                        TextButton(
-                            onClick = onOpenFullAnalytics,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                            modifier = Modifier
-                                .height(30.dp)
-                                .testTag("dashboard_open_full_bandwidth_btn")
-                        ) {
-                            Text("Full Analytics", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = OmniCyan)
-                            Spacer(Modifier.width(3.dp))
-                            Icon(Icons.Default.OpenInNew, contentDescription = null, tint = OmniCyan, modifier = Modifier.size(13.dp))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun BandwidthUsageAnalyticsWorkspace(
@@ -958,24 +736,6 @@ private fun RechartsStyleBandwidthChart(
 }
 
 @Composable
-private fun MiniSparklinePreview(
-    buckets: List<BandwidthBucket>,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier) {
-        if (buckets.size < 2) return@Canvas
-        val maxV = max(1.0, buckets.maxOf { it.totalMb })
-        val path = Path()
-        buckets.forEachIndexed { idx, b ->
-            val x = (idx.toFloat() / (buckets.size - 1)) * size.width
-            val y = size.height * (1f - (b.totalMb / maxV).toFloat().coerceIn(0f, 1f))
-            if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        drawPath(path, color = OmniCyan, style = Stroke(width = 1.8f, cap = StrokeCap.Round))
-    }
-}
-
-@Composable
 private fun CompactChartPill(
     label: String,
     selected: Boolean,
@@ -1040,19 +800,6 @@ private fun ChartStyleIconPill(
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) OmniEmerald else MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-@Composable
-private fun ChartLegendDot(label: String, color: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
-        Text(label, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

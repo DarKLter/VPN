@@ -17,6 +17,7 @@ import com.example.model.BandwidthSample
 import com.example.model.BandwidthSeriesFilter
 import com.example.model.BandwidthUsageRange
 import com.example.model.BandwidthUsageState
+import com.example.model.BatteryDrainLevel
 import com.example.model.ConfigFormat
 import com.example.model.ConfigLockFlags
 import com.example.model.ConnectionState
@@ -49,6 +50,7 @@ import com.example.model.UserOriginNode
 import com.example.model.VpnAccount
 import com.example.model.VpnAppState
 import com.example.model.VpnSkin
+import com.example.service.BatteryUsageMonitor
 import com.example.service.KillSwitchBus
 import com.example.service.KillSwitchCommandEvent
 import com.example.service.MatchedAutoConnectAction
@@ -134,8 +136,10 @@ class VpnViewModel(
     private var speedTestJob: Job? = null
     private var pingRadarJob: Job? = null
     private var smartConnectJob: Job? = null
+    private var batterySamplerJob: Job? = null
     private var persistJob: Job? = null
     private var lastHealthWarnMs: Long = 0L
+    private var lastHighDrainAdvisoryMs: Long = 0L
 
     private val protocolManager = ProtocolManager()
     val protocolManagerState: StateFlow<ProtocolManagerState> = protocolManager.state
@@ -148,6 +152,8 @@ class VpnViewModel(
     private val wifiAutoConnectMonitor = WifiAutoConnectMonitor(appContext)
     private var lastAutoConnectedSessionKey: String? = null
 
+    private val batteryUsageMonitor = BatteryUsageMonitor(appContext)
+
     private var currentDownKbps = 420f
     private var currentUpKbps = 115f
 
@@ -155,6 +161,7 @@ class VpnViewModel(
         syncProtocolManagerFromState()
         syncThrottleServiceFromState(startMonitor = true)
         wifiAutoConnectMonitor.start()
+        startBatteryUsageSampler()
         refreshSmartConnectCandidates(GeodesicMathEngine.resolveAutoOriginNode())
         viewModelScope.launch {
             wifiAutoConnectMonitor.snapshot.collect { wifiSnap ->
@@ -210,28 +217,28 @@ class VpnViewModel(
                         protocolConfigs = saved.protocolConfigs,
                         servers = mergeServers(saved.customServers),
                         vpnGateCacheTimestamp = saved.vpnGateCacheTimestamp,
-                        bandwidthUsage = current.bandwidthUsage.copy(
-                            hourlyBuckets = if (saved.hourlyBandwidthBuckets.isNotEmpty()) {
+                        bandwidthUsage = run {
+                            val reconciled = if (saved.hourlyBandwidthBuckets.isNotEmpty() || saved.dailyBandwidthBuckets.isNotEmpty()) {
                                 BandwidthAnalyticsEngine.reconcileAndAddDelta(
                                     saved.hourlyBandwidthBuckets,
                                     saved.dailyBandwidthBuckets,
                                     0.0,
                                     0.0
-                                ).first
-                            } else {
-                                BandwidthAnalyticsEngine.buildInitialHourlyBuckets(seedTodayMb = saved.dailyDataUsedMb)
-                            },
-                            dailyBuckets = if (saved.dailyBandwidthBuckets.isNotEmpty()) {
-                                BandwidthAnalyticsEngine.reconcileAndAddDelta(
-                                    saved.hourlyBandwidthBuckets,
-                                    saved.dailyBandwidthBuckets,
-                                    0.0,
-                                    0.0
-                                ).second
-                            } else {
-                                BandwidthAnalyticsEngine.buildInitialDailyBuckets(seedTodayMb = saved.dailyDataUsedMb)
-                            }
-                        )
+                                )
+                            } else null
+                            current.bandwidthUsage.copy(
+                                hourlyBuckets = if (saved.hourlyBandwidthBuckets.isNotEmpty() && reconciled != null) {
+                                    reconciled.first
+                                } else {
+                                    BandwidthAnalyticsEngine.buildInitialHourlyBuckets(seedTodayMb = saved.dailyDataUsedMb)
+                                },
+                                dailyBuckets = if (saved.dailyBandwidthBuckets.isNotEmpty() && reconciled != null) {
+                                    reconciled.second
+                                } else {
+                                    BandwidthAnalyticsEngine.buildInitialDailyBuckets(seedTodayMb = saved.dailyDataUsedMb)
+                                }
+                            )
+                        }
                     )
                 }
                 refreshSmartConnectCandidates(_state.value.smartConnect.origin)
@@ -852,16 +859,6 @@ class VpnViewModel(
         healthProbeJob = null
         _state.update { s ->
             s.copy(tunnelHealth = s.tunnelHealth.copy(isProbing = false))
-        }
-    }
-
-    fun toggleTunnelHealthExpanded() {
-        val nextExpanded = !_state.value.tunnelHealth.expanded
-        _state.update { s ->
-            s.copy(tunnelHealth = s.tunnelHealth.copy(expanded = nextExpanded))
-        }
-        if (nextExpanded && _state.value.tunnelHealth.samples.isEmpty()) {
-            probeTunnelHealthNow()
         }
     }
 
@@ -2882,16 +2879,6 @@ class VpnViewModel(
 
     // === DAILY & WEEKLY VPN BANDWIDTH USAGE ANALYTICS CONTROLS ===
 
-    fun toggleBandwidthDashboardExpanded() {
-        _state.update { s ->
-            s.copy(
-                bandwidthUsage = s.bandwidthUsage.copy(
-                    dashboardExpanded = !s.bandwidthUsage.dashboardExpanded
-                )
-            )
-        }
-    }
-
     fun setBandwidthRange(range: BandwidthUsageRange) {
         _state.update { s ->
             s.copy(bandwidthUsage = s.bandwidthUsage.copy(selectedRange = range))
@@ -3104,6 +3091,47 @@ class VpnViewModel(
         emitToast(statusMsg)
     }
 
+    // === BACKGROUND VPN BATTERY USAGE MONITOR (ADVISORY ONLY) ===
+
+    private fun startBatteryUsageSampler() {
+        batterySamplerJob?.cancel()
+        batterySamplerJob = viewModelScope.launch {
+            while (true) {
+                refreshBatteryUsageNow()
+                delay(3_000L)
+            }
+        }
+    }
+
+    fun refreshBatteryUsageNow() {
+        val current = _state.value
+        val nextUsage = batteryUsageMonitor.sample(current)
+        _state.update { it.copy(batteryUsage = nextUsage) }
+        val nowMs = System.currentTimeMillis()
+        if (
+            nextUsage.drainLevel == BatteryDrainLevel.HIGH &&
+            current.connectionState == ConnectionState.CONNECTED &&
+            nowMs - lastHighDrainAdvisoryMs > 60_000L
+        ) {
+            lastHighDrainAdvisoryMs = nowMs
+            appendLog(
+                LogLevel.WARN,
+                "BatteryUsage",
+                "Advisory: Elevated VPN energy draw (${String.format(Locale.US, "%.0f mW", nextUsage.vpnPowerMw)}, ~${String.format(Locale.US, "%.1f%%/hr", nextUsage.estimatedPercentPerHour)}). Open Battery Usage for polling throttle tips."
+            )
+        }
+    }
+
+    fun resetBatteryUsageSession() {
+        batteryUsageMonitor.resetSession()
+        _state.update { s ->
+            s.copy(batteryUsage = s.batteryUsage.copy(sessionVpnEnergyMwh = 0f, samples = emptyList()))
+        }
+        refreshBatteryUsageNow()
+        appendLog(LogLevel.INFO, "BatteryUsage", "Reset VPN battery usage session telemetry")
+        emitToast("Battery usage session reset")
+    }
+
     fun openSpeedAndLogsTab(tabIndex: Int) {
         _state.update {
             it.copy(
@@ -3145,33 +3173,35 @@ class VpnViewModel(
                     protocolConfigs = saved.protocolConfigs,
                     servers = mergeServers(saved.customServers),
                     vpnGateCacheTimestamp = saved.vpnGateCacheTimestamp,
-                    bandwidthUsage = current.bandwidthUsage.copy(
-                        hourlyBuckets = if (saved.hourlyBandwidthBuckets.isNotEmpty()) {
+                    bandwidthUsage = run {
+                        val reconciled = if (saved.hourlyBandwidthBuckets.isNotEmpty() || saved.dailyBandwidthBuckets.isNotEmpty()) {
                             BandwidthAnalyticsEngine.reconcileAndAddDelta(
                                 saved.hourlyBandwidthBuckets,
                                 saved.dailyBandwidthBuckets,
                                 0.0,
                                 0.0
-                            ).first
-                        } else {
-                            BandwidthAnalyticsEngine.buildInitialHourlyBuckets(seedTodayMb = saved.dailyDataUsedMb)
-                        },
-                        dailyBuckets = if (saved.dailyBandwidthBuckets.isNotEmpty()) {
-                            BandwidthAnalyticsEngine.reconcileAndAddDelta(
-                                saved.hourlyBandwidthBuckets,
-                                saved.dailyBandwidthBuckets,
-                                0.0,
-                                0.0
-                            ).second
-                        } else {
-                            BandwidthAnalyticsEngine.buildInitialDailyBuckets(seedTodayMb = saved.dailyDataUsedMb)
-                        }
-                    )
+                            )
+                        } else null
+                        current.bandwidthUsage.copy(
+                            hourlyBuckets = if (saved.hourlyBandwidthBuckets.isNotEmpty() && reconciled != null) {
+                                reconciled.first
+                            } else {
+                                BandwidthAnalyticsEngine.buildInitialHourlyBuckets(seedTodayMb = saved.dailyDataUsedMb)
+                            },
+                            dailyBuckets = if (saved.dailyBandwidthBuckets.isNotEmpty() && reconciled != null) {
+                                reconciled.second
+                            } else {
+                                BandwidthAnalyticsEngine.buildInitialDailyBuckets(seedTodayMb = saved.dailyDataUsedMb)
+                            }
+                        )
+                    }
                 )
             }
+            lastAutoConnectedSessionKey = null
             refreshSmartConnectCandidates(_state.value.smartConnect.origin)
             syncProtocolManagerFromState()
             syncThrottleServiceFromState(startMonitor = false)
+            wifiAutoConnectMonitor.refreshNow()
             schedulePersist()
             appendLog(LogLevel.INFO, "Backup", "Imported JSON workspace backup cleanly")
             emitToast("JSON backup imported")
@@ -3183,6 +3213,7 @@ class VpnViewModel(
     override fun onCleared() {
         tunnelThrottleService.stop()
         wifiAutoConnectMonitor.stop()
+        batterySamplerJob?.cancel()
         connectionJob?.cancel()
         rehandshakeJob?.cancel()
         telemetryJob?.cancel()

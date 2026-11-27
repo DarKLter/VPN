@@ -1,67 +1,67 @@
-# Real-Time 60-Minute Tunnel Heatmap & Wi-Fi Auto-Connect Rules
+# VPN Battery Usage Monitor, Build & Deploy Guide, Expanded Documentation & Codebase Audit
 
-Add a real-time, D3-inspired native Jetpack Compose Canvas **Tunnel Heatmap** inside the **Bandwidth Trends** screen visualizing packet loss across the last 60 minutes, alongside an **Auto-Connect Rules** engine in **Settings** that automatically launches a VPN connection—targeting either **Smart Connect** or a chosen server—whenever the device joins a matching Wi-Fi SSID or an untrusted public network.
+Add a live **Battery Usage** monitor measuring background VPN energy consumption with advisory polling-rate recommendations, an interactive **Build & Deploy** signed APK and release keystore guide inside the app, a comprehensive step-by-step **README.md** walkthrough covering full app logic and legitimate server/account setup, and a targeted codebase cleanup eliminating discovered bugs and duplicate code.
 
 ---
 
 ## User Review & Critical Decisions
 
 > [!IMPORTANT]
-> All visualization, Wi-Fi rule matching, and target routing preferences below were confirmed directly by you and will guide the implementation.
+> Your confirmed preferences from Phase 1 directly govern the implementation below. Note that documentation for third-party servers, self-hosted VPS, and free-tier relays is scoped strictly to legitimate privacy, self-hosted cloud infrastructure, and authorized providers (no carrier billing bypass or unpaid data circumvention).
 
-- **Confirmed Decision 1 (Native Compose Canvas D3-Style 60-Minute Heatmap):** Render the 60-minute packet-loss distribution natively on Jetpack Compose `Canvas` (avoiding heavy WebView D3 wrappers) as a crisp **12 × 5** thermal cell matrix with a continuous color ramp, tap/scrub/hover cell tooltips, and live updates from every active ICMP/TCP tunnel probe.
-- **Confirmed Decision 2 (Custom SSID Rules + Untrusted Public Wi-Fi Mode):** Support both user-defined Wi-Fi SSID rules (exact or wildcard `*` matching) and an automatic **Untrusted / Public Wi-Fi** rule that triggers on captive-portal or non-validated public networks.
-- **Confirmed Decision 3 (Per-Rule Target Choice):** Every custom SSID rule—and the Untrusted Public Wi-Fi rule—lets you choose either **Smart Connect** (auto-pings 3 closest regional hubs and connects to the fastest) or a **specific VPN server** from your server directory.
+- **Confirmed Decision 1 (Battery Usage Placement):** Mount **Battery Usage** as a dedicated screen in the left three-line Navigation Drawer (alongside a live drain badge and direct Settings link) plus a summary entry inside **Settings → Tunnel**.
+- **Confirmed Decision 2 (Advisory-Only Drain Suggestions):** When high VPN energy drain is detected, display clear, actionable polling-rate and keepalive throttling tips **without** automatically modifying the user's throttle settings (offering a manual shortcut to **Settings → Tunnel** if they choose to apply them).
+- **Confirmed Decision 3 (In-App Build & Deploy Guide + Comprehensive README):** Provide both an interactive in-app **Build & Deploy** screen explaining the IDE **Build** menu and release keystore signing workflow AND a thoroughly expanded **README.md** documenting full app logic, Settings configuration, self-hosted VPS deployment, and legitimate third-party / free-tier SSH, V2Ray, and VPN Gate account setup.
 
 ---
 
 ## 1. Overview & Core Concept
 
 - **What It Does:**
-  1. **Tunnel Heatmap (Bandwidth Trends Screen):** Tracks and renders per-minute packet loss percentages over a rolling 60-minute window (`-60m` to `Now`) using a D3-style thermal color scale (`0%` Emerald → `2%` Cyan → `6%` Gold → `15%` Amber-Orange → `>15%` Crimson), updating live whenever tunnel probes execute.
-  2. **Auto-Connect Rules (Settings → Tunnel):** Monitors real Android Wi-Fi connectivity via `ConnectivityManager` and `WifiManager`, evaluates user-defined SSID rules plus the untrusted public Wi-Fi guard, and automatically connects the VPN to each rule's configured target (**Smart Connect** or a specific server).
-- **Target Audience / Persona:** Mobile travelers and network-conscious users who want instant visual proof of tunnel stability over the past hour and hands-free VPN protection whenever they walk into cafés, airports, hotels, or unfamiliar public Wi-Fi hotspots.
-- **Key Value:** Immediately spots intermittent packet-loss bursts across the last hour and eliminates the risk of forgetting to turn on the VPN on public networks.
+  1. **Battery Usage Monitor:** Samples real Android `BatteryManager` electrical telemetry (instantaneous current `mA`, battery voltage `V`, power draw `mW`, temperature `°C`, remaining charge `mAh`, and session energy consumed `mWh` / `%/hr`) combined with live VPN service activity (active protocol, keepalive cadence, ICMP probe rate, speed-bar ticker, and Anti-DPI load) to break down background VPN energy consumption and emit advisory polling-rate throttle tips whenever high drain is detected.
+  2. **In-App Build & Deploy Guide:** A structured, interactive walkthrough right inside OmniTunnel Ultra guiding developers step-by-step through the IDE top-level **Build → Generate Signed App Bundle / APK** flow, creating and safeguarding a `.jks` release keystore, configuring `signingConfigs` safely via environment/secrets, verifying APK signature integrity, and sideloading onto an Android phone.
+  3. **Comprehensive README.md Manual:** Expands the project documentation into a complete step-by-step handbook covering all 8 skins, internal architecture and state logic, every Settings tab, deploying a personal Linux VPS (WireGuard, OpenVPN TCP 443, IKEv2, OpenSSH, Xray VLESS/REALITY, SoftEther), connecting legitimate third-party / free-tier SSH, V2Ray, and VPN Gate accounts, and building signed APKs.
+  4. **Codebase Bug & Duplicate-Code Cleanup:** Fixes real state-desync bugs, removes orphaned UI components and unused ViewModel handlers, eliminates triplicated VPN consent launchers and duplicated chart helpers, and reduces hot-path allocations.
+- **Target Audience / Persona:** Power VPN users monitoring smartphone battery life during long encrypted sessions, and builders/self-hosters who want clear in-app and README instructions to sign, install, and configure their own VPN infrastructure cleanly.
+- **Key Value:** Transparent, non-intrusive battery diagnostics with zero surprise settings changes, clear signed-APK release guidance, and a leaner, bug-free codebase.
 
 ---
 
 ## 2. User Experience & Visual Design
 
 ### Key User Flows
-1. **Inspecting the 60-Minute Tunnel Heatmap:**
-   - User opens **Bandwidth Trends** from the left three-line menu (`≡`).
-   - Beneath the Daily 24h / Weekly 7d consumption charts sits the **Tunnel Heatmap (Last 60 Minutes)** card with a 12-column × 5-row cell grid (`-60m` → `Now`), thermal severity legend, and four live KPI tiles (**60m Avg Loss**, **Peak Loss**, **Clean Mins**, **Current Min**).
-   - Tapping, dragging/scrubbing, or hovering over any minute cell highlights it with a luminous focus ring and displays a live D3-style inspection bar showing the exact timestamp (`HH:mm`), packet-loss percentage, `lost / sent` probe ratio, average RTT ms, and health grade.
-   - Tapping **Probe Now** runs an immediate active probe and updates the newest (`Now`) cell live; **Reset** clears the 60-minute window cleanly.
-2. **Configuring Wi-Fi Auto-Connect Rules in Settings:**
-   - User opens **Settings → 3. Tunnel** and scrolls to the **Auto-Connect Rules (Wi-Fi & Public Networks)** card.
-   - A live Wi-Fi telemetry strip shows current Wi-Fi connection status, detected SSID (or an opt-in **Grant SSID Access** button requesting foreground location permission only when needed on Android 10+), and captive-portal/untrusted indicator.
-   - User toggles **Auto-Connect on Untrusted / Public Wi-Fi** and chooses its target (**Smart Connect** or a specific server).
-   - User taps **+ Add SSID Rule**, enters a Wi-Fi SSID or wildcard (e.g., `Airport_Free*` or one-tap **Use Current Wi-Fi**), picks whether that rule triggers **Smart Connect** or a specific server node, and saves.
-   - Each saved rule row provides an enable/disable toggle, target pill, **Test Trigger** button (to verify rule matching immediately), and delete action.
+1. **Monitoring VPN Battery Consumption:**
+   - User opens the left three-line menu (`≡`) and taps **Battery Usage** (showing a live drain badge like `185 mW` or `HIGH`).
+   - Top hero card displays a custom Compose `Canvas` power-draw gauge & rolling 30-sample energy sparkline (`mW` / `mA`), session `mWh` consumed, estimated `%/hr` burn rate, battery temperature, and charging status.
+   - Breakdown card attributes estimated energy share across **Tunnel Encryption & Protocol**, **Active ICMP/TCP Health Probes**, **KeepAlive & Watchdog Service**, and **Live Telemetry UI**, with a **Reset Session** button.
+   - When high drain is detected (e.g., `> 4.5 %/hr`, aggressive `2s` probe cadence, or elevated thermal load), an **Advisory Drain Tips** panel surfaces concrete recommendations (such as relaxing ICMP probes `2s → 10s`, raising KeepAlive `30s → 90s`, or switching to WireGuard) **without altering any setting automatically**, alongside an optional **Open Tunnel Settings** link.
+2. **Following the Build & Deploy Guide:**
+   - User opens **Build & Deploy** from the left three-line menu (`≡`) (or via the quick shortcut in **Settings → 8. Backup**).
+   - Interactive collapsible checklist walks through 5 clear stages: **1. Prerequisites & Application ID**, **2. Create Release Keystore (`.jks`)**, **3. Top-Level IDE `Build` Menu → Generate Signed APK**, **4. Configure Gradle Signing Safely (No Hardcoded Passwords)**, and **5. Verify & Install APK on Smartphone** — complete with copyable `keytool` and `apksigner` command snippets and completion checkboxes.
+3. **Reading Full Setup & Architecture Docs:**
+   - Developers and users browsing the repository open **README.md** for an end-to-end manual covering all modules, Settings tabs, self-hosted VPS provisioning, legitimate third-party/free-tier SSH & V2Ray account configuration, and signed APK generation.
 
 ### Visual Identity & Theme
-- **Aesthetic Direction:** High-precision dark cyber-telemetry matching OmniTunnel Ultra's obsidian surfaces, subtle bordered cards, and monospace diagnostics.
-- **Color Palette & Mood:** D3-inspired perceptual thermal loss scale—Emerald (`0%` lossless), Cyan (`0.1–2%`), Gold (`2–6%`), Amber-Orange (`6–15%`), and Crimson (`>15%` severe drop)—on deep obsidian card containers (`#0A1220` dark / `#F8FAFC` light).
-- **Typography & Hierarchy:** Crisp Material 3 section titles paired with `JetBrains Mono` for minute timestamps, loss percentages, SSID tags, and rule target pills.
-- **Interactive Feedback & Motion:** Smooth pointer hover and touch drag-scrub selection across all 60 heatmap cells, minimum `48.dp` interactive targets on rule toggles and buttons, and non-blocking snackbar + Log Tabs entries whenever an Auto-Connect rule fires.
+- **Aesthetic Direction:** High-precision cyber-telemetry dark/light Material 3 matching OmniTunnel Ultra's obsidian surfaces (`#0A1220` dark / `#F8FAFC` light), crisp `1.dp` semantic borders, and technical clarity.
+- **Color Palette & Mood:** Emerald (`#10B981`) for efficient low drain, Cyan (`#00E5FF`) for active power telemetry and IDE build steps, Gold (`#F5B041`) for moderate drain advisories, and Crimson (`#EF4444`) for high-drain alerts.
+- **Typography & Hierarchy:** Clean Material 3 section titles paired with `JetBrains Mono` for electrical telemetry (`mW`, `mA`, `mWh`, `°C`, `%/hr`), `keytool` commands, and step badges.
+- **Interactive Feedback & Motion:** Smooth animated progress gauges, spring-animated expandable guide cards, one-tap clipboard copy confirmation snackbars on command blocks, minimum `48.dp` interactive targets, and full `navigationBarsPadding()` safe-area compliance.
 
 ---
 
 ## 3. Key Product Decisions & Trade-Offs
 
-- **Decision 1: Native Compose Canvas Heatmap vs. Embedded WebView D3/Recharts**
-  - *Chosen Approach:* Build the 60-minute D3-style thermal matrix natively on Jetpack Compose `Canvas` with pointer drag/hover hit-testing.
-  - *Why:* Zero WebView startup overhead, crisp native DPI scaling, full offline reliability, instant 60fps reactivity to live ICMP probes, and exact theme alignment with existing Bandwidth Trends charts.
-  - *Alternatives Considered:* Embedding a WebView loading JS D3/Recharts, which adds latency, memory overhead, and awkward scrolling inside Compose layouts.
-- **Decision 2: Least-Privilege Play-Compliant Wi-Fi Detection**
-  - *Chosen Approach:* Use zero-permission `ConnectivityManager.NetworkCallback` to detect Wi-Fi connections and captive-portal/untrusted public networks automatically; request foreground `ACCESS_FINE_LOCATION` (never background location) strictly on demand when the user opts into reading live Wi-Fi SSID names on Android 10+.
-  - *Why:* Fully complies with Google Play location minimization policies while still delivering working public-Wi-Fi protection even if the user declines location permission.
-  - *Alternatives Considered:* Requesting `ACCESS_BACKGROUND_LOCATION` on launch, which violates Play policy when foreground/on-demand detection suffices.
-- **Decision 3: Smart Debouncing on Auto-Connect Triggers**
-  - *Chosen Approach:* Deduplicate triggers per network session so the rule connects automatically once when joining a matching Wi-Fi, without fighting the user if they manually disconnect while remaining on the same network.
-  - *Why:* Prevents annoying auto-reconnect loops when a user intentionally disconnects the VPN on a matched Wi-Fi network.
-  - *Alternatives Considered:* Re-triggering on every connectivity callback, which would make manual disconnects impossible.
+- **Decision 1: Advisory-Only Drain Suggestions vs. Automatic Polling Throttling**
+  - *Chosen Approach:* Compute real-time drain severity and render tailored, actionable tips without mutating `AppSettings` or `TunnelThrottleService` state automatically.
+  - *Why:* Respects your explicit preference for full manual control over polling/keepalive settings while still alerting you clearly whenever high drain occurs.
+  - *Alternatives Considered:* Auto-enabling Force Eco-Throttle on high drain, which could surprise users who intentionally want rapid 2-second probes.
+- **Decision 2: Real Android `BatteryManager` Electrical Telemetry with Hardware-Safe Fallbacks**
+  - *Chosen Approach:* Read live `BATTERY_PROPERTY_CURRENT_NOW`, `BATTERY_PROPERTY_CURRENT_AVERAGE`, `BATTERY_PROPERTY_CHARGE_COUNTER`, `EXTRA_VOLTAGE`, and `EXTRA_TEMPERATURE` via Android `BatteryManager` (zero permissions required), falling back cleanly to a protocol-weighted energy estimate on emulators or devices that report `0` for hardware coulomb counters.
+  - *Why:* Gives genuine milliwatt/milliamp readings on physical smartphones while remaining accurate and non-zero on emulators that lack fuel-gauge sensors.
+  - *Alternatives Considered:* Reading `/sys/class/power_supply/` files directly, which fails under SELinux on modern Android versions.
+- **Decision 3: Focused Bug & Duplication Cleanup Without Breaking Existing Features**
+  - *Chosen Approach:* Fix verified state-sync bugs (Untrusted Wi-Fi toggle bypassing live monitor refresh, backup import not re-evaluating Wi-Fi rules, redundant double bandwidth reconciliation), delete dead/orphaned dashboard card code, consolidate duplicated `ChartLegendDot` and Kill Switch VPN consent helpers, and eliminate unnecessary `SimpleDateFormat` allocations in heatmap loops.
+  - *Why:* Improves runtime correctness, reduces maintenance overhead, and keeps APK size lean with zero visual or behavioral regressions.
 
 ---
 
@@ -70,50 +70,48 @@ Add a real-time, D3-inspired native Jetpack Compose Canvas **Tunnel Heatmap** in
 ### Architecture & Component Diagram
 
 ```text
-┌─────────────────────────────────────────────────────────────────────────┐
-│                    Bandwidth Trends Screen                              │
-│  ┌──────────────────────────────┐  ┌─────────────────────────────────┐  │
-│  │ Daily 24h / Weekly 7d Charts │  │ Real-Time 60m Tunnel Heatmap    │  │
-│  │ (Area / Bar + Scrub Tooltip) │  │ • 12×5 Native Canvas Grid       │  │
-│  └──────────────────────────────┘  │ • Live ICMP Probe Ingestion     │  │
-│                                    │ • Tap / Scrub / Hover Tooltip   │  │
-│                                    └────────────────┬────────────────┘  │
-└─────────────────────────────────────────────────────┼───────────────────┘
-                                                      │ StateFlow updates
-                                                      ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                            VpnViewModel                                 │
-│  • Records each active ICMP/TCP probe into rolling 60-minute buckets    │
-│  • Evaluates Wi-Fi Auto-Connect rules → dispatches Smart Connect or     │
-│    specific server connection & persists rules to DataStore             │
-└──────────────────┬──────────────────────────────────┬───────────────────┘
-                   │                                  │
-                   ▼                                  ▼
-┌──────────────────────────────────┐  ┌──────────────────────────────────┐
-│     TunnelHeatmapEngine          │  │     WifiAutoConnectMonitor       │
-│ • Maintains rolling 60 × 1-min   │  │ • ConnectivityManager callback   │
-│   packet-loss & RTT buckets      │  │ • Captive-portal / untrusted     │
-│ • Computes 60m avg, peak & clean │  │   public Wi-Fi detection         │
-│   minute summary statistics      │  │ • Opt-in WifiManager SSID reader │
-│                                  │  │ • Wildcard SSID rule matcher     │
-└──────────────────────────────────┘  └──────────────────────────────────┘
-                                                      ▲
-                                                      │ rules & runtime perm
-┌─────────────────────────────────────────────────────┴───────────────────┐
-│                   Settings → Tunnel → Auto-Connect Rules                │
-│  • Live Wi-Fi status + opt-in SSID permission prompt                    │
-│  • Untrusted/Public Wi-Fi toggle + Smart Connect / Server selector      │
-│  • Custom SSID rule list (Add / Toggle / Test Trigger / Delete)         │
-└─────────────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────────┐
+│                   Left Navigation Drawer & Settings                        │
+│  • Battery Usage Screen (Live Drain Gauge + Breakdown + Advisory Tips)     │
+│  • Build & Deploy Screen (Interactive IDE Signed APK & Keystore Guide)     │
+│  • Settings → Tunnel (Battery Summary Link) & Backup (Build Guide Link)    │
+└──────────────────────────┬───────────────────────────────┬─────────────────┘
+                           │ StateFlow                     │ Interactive UI
+                           ▼                               ▼
+┌────────────────────────────────────────┐   ┌───────────────────────────────┐
+│             VpnViewModel               │   │  Shared UI Helpers (Cleanup)  │
+│ • Samples BatteryUsageMonitor every 3s │   │ • Shared ChartLegendDot       │
+│ • Computes VPN component energy split  │   │ • Shared KillSwitch VPN       │
+│ • Generates advisory drain suggestions │   │   consent launcher hook       │
+│ • Fixed Auto-Connect & Backup sync     │   │ • Dead dashboard card removed │
+└──────────────────┬─────────────────────┘   └───────────────────────────────┘
+                   │
+                   ▼
+┌────────────────────────────────────────┐   ┌───────────────────────────────┐
+│          BatteryUsageMonitor           │   │     Expanded README.md        │
+│ • Android BatteryManager electrical    │   │ • Full features & app logic   │
+│   properties (mA, mV, mW, °C, mWh)     │   │ • All 8 skins & Settings      │
+│ • Protocol/probe/keepalive attribution │   │ • Own VPS & legitimate 3P     │
+│ • Rolling 30-point drain history       │   │   SSH/V2Ray/VPN Gate setup    │
+│ • High-drain advisory rule engine      │   │ • Signed APK & Keystore steps │
+└────────────────────────────────────────┘   └───────────────────────────────┘
 ```
 
 ### Data Model & State
-- **`TunnelHeatmapBucket` & `TunnelHeatmapState`:** 60 rolling 1-minute buckets storing `minuteEpoch`, `label` (`HH:mm`), `probesSent`, `probesLost`, `packetLossPercent`, `avgLatencyMs`, and `maxLatencyMs`, updated live from every active probe and persisted across rotations.
-- **`AutoConnectTargetMode` & `AutoConnectRule`:** Persisted inside `AppSettings` / DataStore JSON backup, storing each rule's `id`, `ssidPattern`, `enabled`, `targetMode` (`SMART_CONNECT` or `SPECIFIC_SERVER`), and optional `targetServerId`.
-- **`WifiNetworkSnapshot`:** Reactive `StateFlow` emitted by `WifiAutoConnectMonitor` containing `isWifiConnected`, `detectedSsid`, `isCaptivePortal`, `isUntrustedPublic`, `ssidPermissionGranted`, and `lastMatchSummary`.
+- **`BatteryDrainLevel` & `BatteryDrainTip`:** Severity tier (`LOW`, `MODERATE`, `HIGH`, `CHARGING`) paired with structured advisory tips (`id`, `title`, `detail`, `recommendedAction`, `estimatedSavingsLabel`) — strictly read-only recommendations.
+- **`BatteryUsageSample` & `BatteryUsageState`:** Rolling 30-sample power series (`timestampMs`, `vpnPowerMw`, `deviceCurrentMa`), cumulative session energy (`sessionVpnEnergyMwh`), hourly burn estimate (`estimatedPercentPerHour`), hardware sensors (`voltageMv`, `temperatureC`, `batteryPercent`, `isCharging`, `usesHardwareFuelGauge`), component attribution shares (`encryptionSharePct`, `probeSharePct`, `keepAliveSharePct`, `telemetrySharePct`), and active advisory tips list.
+- **`ActiveModule` Extensions:** Adds `BATTERY_USAGE` ("Battery Usage") and `BUILD_DEPLOY` ("Build & Deploy") destinations wired cleanly into the main shell, drawer navigation, and system Back handler.
+
+### Codebase Audit Findings to Fix
+1. **Untrusted Wi-Fi Toggle State-Sync Bug:** Security tab and Privacy/IP tab currently mutate `autoConnectUntrustedWifi` directly instead of calling `setAutoConnectUntrustedWifi(...)`, skipping live Wi-Fi re-evaluation and debounce reset.
+2. **Backup Import Re-Evaluation Bug:** Importing a JSON backup restores Auto-Connect rules without resetting the network session debounce or refreshing the live Wi-Fi monitor.
+3. **Redundant Startup/Import Computation:** Startup hydration and backup import invoke `reconcileAndAddDelta(...)` twice in a row instead of destructuring the pair once.
+4. **Dead / Orphaned Code Removal:** Remove unused legacy `BandwidthUsageDashboardCard`, `MiniSparklinePreview`, and unreferenced ViewModel toggle handlers left behind after moving telemetry to dedicated drawer screens.
+5. **Duplicate UI Component Consolidation:** Unify duplicated `ChartLegendDot` composables into one shared visual helper and extract the triplicated Kill Switch `VpnService.prepare()` consent launcher logic into one reusable Compose helper.
+6. **Hot-Path Allocation Optimization:** Reuse a single `SimpleDateFormat` instance per window loop in the 60-minute heatmap engine instead of instantiating 60 formatters per update.
 
 ### Interactive Component & State Mapping
-- **Live ICMP/TCP Probe Completion** → `TunnelHeatmapEngine.recordProbeSample(...)` updates the current minute's `probesSent`, `probesLost`, `packetLossPercent`, and `avgLatencyMs` in `state.tunnelHeatmap` in real time.
-- **Heatmap Cell Tap / Drag-Scrub / Hover** → hit-tests `(x, y)` inside the 12×5 `Canvas` grid to select cell index `0..59`, highlighting the cell and updating the live inspection strip immediately.
-- **Wi-Fi Network Joined (or Manual Test Trigger)** → `WifiAutoConnectMonitor` matches enabled custom SSID rules first (exact or `*` wildcard), then checks the **Untrusted / Public Wi-Fi** rule; if VPN is disconnected, `VpnViewModel` invokes either `runSmartConnect()` or `connectToServer(serverId)` according to that rule's target.
-- **Add / Edit / Delete / Toggle Rule in Settings** → mutates `settings.autoConnectRules`, persists via DataStore, and updates live evaluation immediately without requiring an app restart.
+- **Live Power Sampling Loop** → Polls `BatteryUsageMonitor` on a lightweight cadence while connected or viewing the Battery Usage screen, appending to the 30-point power sparkline, accumulating session `mWh`, and refreshing advisory tips whenever drain exceeds thresholds.
+- **Reset Session Stats Button** → Zeroes cumulative session `mWh` and clears the 30-point power graph cleanly.
+- **Advisory Tip → Open Tunnel Settings Shortcut** → Navigates directly to **Settings → 3. Tunnel** so the user can manually adjust probe/keepalive/throttle settings if desired (zero silent auto-changes).
+- **Build & Deploy Checklist & Copy Snippets** → Toggles per-step completion checkboxes locally, copies `keytool` / `apksigner` / Gradle signing commands to the Android clipboard, and shows confirmation snackbars.

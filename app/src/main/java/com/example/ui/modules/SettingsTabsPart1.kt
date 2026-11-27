@@ -1,8 +1,5 @@
 package com.example.ui.modules
 
-import android.app.Activity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,7 +62,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -74,16 +70,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.model.ActiveModule
 import com.example.model.AdvancedProfile
 import com.example.model.BackgroundTheme
 import com.example.model.ProtocolOptimizerChoice
 import com.example.model.TunnelProtocol
 import com.example.model.VpnAppState
 import com.example.model.VpnSkin
-import com.example.service.KillSwitchBus
 import com.example.service.ProtocolManagerState
 import com.example.service.TunnelWatchdogBus
 import com.example.ui.components.AutoConnectRulesCard
+import com.example.ui.components.rememberKillSwitchToggleAction
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OmniCrimson
 import com.example.ui.theme.OmniCyan
@@ -419,7 +416,6 @@ fun SettingsTab3TunnelPerformance(
     state: VpnAppState,
     viewModel: VpnViewModel
 ) {
-    val context = LocalContext.current
     val s = state.settings
     val w = state.watchdog
     val ks = state.killSwitchState
@@ -436,12 +432,7 @@ fun SettingsTab3TunnelPerformance(
         viewModel.refreshVpnPermissionState()
     }
 
-    val vpnConsentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val granted = result.resultCode == Activity.RESULT_OK || viewModel.refreshVpnPermissionState()
-        viewModel.setKillSwitchEnabled(enabled = granted, consentGranted = granted)
-    }
+    val onToggleKillSwitch = rememberKillSwitchToggleAction(state = state, viewModel = viewModel)
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // === PROTOCOL OPTIMIZER (PROTOCOLMANAGER: WIREGUARD / OPENVPN / IKEV2) ===
@@ -638,6 +629,23 @@ fun SettingsTab3TunnelPerformance(
                         )
                     }
                 }
+
+                // Direct link to dedicated VPN Battery Usage Monitor screen
+                OutlinedButton(
+                    onClick = { viewModel.navigateModule(ActiveModule.BATTERY_USAGE) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_open_battery_usage_btn")
+                ) {
+                    Icon(Icons.Default.BatterySaver, contentDescription = null, tint = OmniCyan, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Open Battery Usage Monitor (${String.format(java.util.Locale.US, "%.0f mW", state.batteryUsage.vpnPowerMw)} • ${state.batteryUsage.drainLevel.label})",
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
@@ -730,18 +738,7 @@ fun SettingsTab3TunnelPerformance(
                     }
                     Switch(
                         checked = s.killSwitch,
-                        onCheckedChange = { enable ->
-                            if (enable) {
-                                val prepIntent = KillSwitchBus.prepareVpnIntent(context)
-                                if (prepIntent != null) {
-                                    vpnConsentLauncher.launch(prepIntent)
-                                } else {
-                                    viewModel.setKillSwitchEnabled(enabled = true, consentGranted = true)
-                                }
-                            } else {
-                                viewModel.setKillSwitchEnabled(enabled = false, consentGranted = ks.vpnPermissionGranted)
-                            }
-                        },
+                        onCheckedChange = onToggleKillSwitch,
                         modifier = Modifier.testTag("settings_tunnel_kill_switch")
                     )
                 }

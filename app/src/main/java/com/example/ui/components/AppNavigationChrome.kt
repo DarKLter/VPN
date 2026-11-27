@@ -1,8 +1,5 @@
 package com.example.ui.components
 
-import android.app.Activity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -31,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DarkMode
@@ -50,6 +48,7 @@ import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -72,7 +71,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -82,9 +80,9 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.ActiveModal
 import com.example.model.ActiveModule
+import com.example.model.BatteryDrainLevel
 import com.example.model.VpnAppState
 import com.example.model.VpnSkin
-import com.example.service.KillSwitchBus
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OmniCrimson
 import com.example.ui.theme.OmniCyan
@@ -123,7 +121,6 @@ fun OmniTopAppBar(
     onOpenLogTabs: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    val context = LocalContext.current
     val isDark = state.settings.nightMode
     val barBg = if (isDark) Color(0xFF0A0F1A) else Color(0xFF1E293B)
     val skinAccent = Color(state.activeSkin.brandColorHex)
@@ -135,29 +132,8 @@ fun OmniTopAppBar(
     val logsActive = state.activeModule == ActiveModule.SPEED_AND_LOGS
     val settingsActive = state.activeModule == ActiveModule.SETTINGS
 
-    val vpnConsentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val granted = result.resultCode == Activity.RESULT_OK || viewModel.refreshVpnPermissionState()
-        viewModel.setKillSwitchEnabled(enabled = granted, consentGranted = granted)
-    }
-
-    val toggleKillSwitchDirect: () -> Unit = {
-        val enabling = !state.settings.killSwitch
-        if (enabling) {
-            val prepIntent = KillSwitchBus.prepareVpnIntent(context)
-            if (prepIntent != null) {
-                vpnConsentLauncher.launch(prepIntent)
-            } else {
-                viewModel.setKillSwitchEnabled(enabled = true, consentGranted = true)
-            }
-        } else {
-            viewModel.setKillSwitchEnabled(
-                enabled = false,
-                consentGranted = state.killSwitchState.vpnPermissionGranted
-            )
-        }
-    }
+    val toggleKillSwitch = rememberKillSwitchToggleAction(state = state, viewModel = viewModel)
+    val toggleKillSwitchDirect: () -> Unit = { toggleKillSwitch(!state.settings.killSwitch) }
 
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(
@@ -380,6 +356,18 @@ fun OmniNavigationDrawerContent(
     val bandwidthBadge = String.format(Locale.US, "%.0f MB", state.dailyDataUsedMb)
     val logsBadge = if (state.logs.isNotEmpty()) "${state.logs.size}" else null
 
+    val batteryBadge = when {
+        state.batteryUsage.drainLevel == BatteryDrainLevel.HIGH -> "HIGH"
+        state.batteryUsage.vpnPowerMw > 0f -> String.format(Locale.US, "%.0f mW", state.batteryUsage.vpnPowerMw)
+        else -> "${state.batteryUsage.batteryPercent}%"
+    }
+    val batteryBadgeColor = when (state.batteryUsage.drainLevel) {
+        BatteryDrainLevel.HIGH -> OmniCrimson
+        BatteryDrainLevel.MODERATE -> OmniGold
+        BatteryDrainLevel.CHARGING -> OmniCyan
+        BatteryDrainLevel.LOW -> OmniEmerald
+    }
+
     val workspaceItems = listOf(
         DrawerNavItem(ActiveModule.DASHBOARD, "Dashboard", Icons.Default.Home),
         DrawerNavItem(
@@ -396,6 +384,13 @@ fun OmniNavigationDrawerContent(
             badge = bandwidthBadge,
             badgeColor = OmniCyan
         ),
+        DrawerNavItem(
+            ActiveModule.BATTERY_USAGE,
+            "Battery Usage",
+            Icons.Default.BatteryStd,
+            badge = batteryBadge,
+            badgeColor = batteryBadgeColor
+        ),
         DrawerNavItem(ActiveModule.PROTOCOLS_PAYLOAD, "Protocol & Payload", Icons.Default.Tune),
         DrawerNavItem(ActiveModule.CONFIG_UNLOCKER, "Config Unlocker", Icons.Default.LockOpen),
         DrawerNavItem(ActiveModule.SNI_FINDER, "SNI Finder", Icons.Default.Radar),
@@ -410,6 +405,13 @@ fun OmniNavigationDrawerContent(
         DrawerNavItem(ActiveModule.SERVERS, "Servers & Smart Map", Icons.Default.Public),
         DrawerNavItem(ActiveModule.ACCOUNTS, "Accounts", Icons.Default.ManageAccounts),
         DrawerNavItem(ActiveModule.TOOLS, "Tools", Icons.Default.Build),
+        DrawerNavItem(
+            ActiveModule.BUILD_DEPLOY,
+            "Build & Deploy",
+            Icons.Default.SystemUpdateAlt,
+            badge = "APK",
+            badgeColor = OmniEmerald
+        ),
         DrawerNavItem(ActiveModule.SETTINGS, "Settings", Icons.Default.Settings)
     )
 

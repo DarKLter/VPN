@@ -80,6 +80,8 @@ import com.example.model.VpnAppState
 import com.example.model.VpnSkin
 import com.example.ui.modules.AccountManagerView
 import com.example.ui.modules.BandwidthTrendsScreen
+import com.example.ui.modules.BatteryUsageScreen
+import com.example.ui.modules.BuildAndDeployScreen
 import com.example.ui.modules.ConfigVaultView
 import com.example.ui.modules.LiveLogConsoleView
 import com.example.ui.modules.OwnServerPanelView
@@ -274,6 +276,7 @@ fun OmniTunnelAppShell(
                             }
                             ActiveModule.TUNNEL_HEALTH -> TunnelHealthScreen(state, viewModel)
                             ActiveModule.BANDWIDTH_TRENDS -> BandwidthTrendsScreen(state, viewModel)
+                            ActiveModule.BATTERY_USAGE -> BatteryUsageScreen(state, viewModel)
                             ActiveModule.PROTOCOLS_PAYLOAD -> PayloadStudioView(state, viewModel)
                             ActiveModule.CONFIG_UNLOCKER -> ConfigVaultView(state, viewModel)
                             ActiveModule.SNI_FINDER -> SniHostScannerView(state, viewModel)
@@ -282,6 +285,7 @@ fun OmniTunnelAppShell(
                             ActiveModule.SERVERS -> ServersDirectoryView(state, viewModel)
                             ActiveModule.ACCOUNTS -> AccountManagerView(state, viewModel)
                             ActiveModule.TOOLS -> ToolsHubView(state, viewModel)
+                            ActiveModule.BUILD_DEPLOY -> BuildAndDeployScreen(state, viewModel)
                             ActiveModule.SETTINGS -> SettingsWorkspaceView(state, viewModel)
                         }
                     }

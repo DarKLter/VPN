@@ -44,4 +44,9 @@
     <string name="cd_add_autoconnect_rule">Add a new Wi-Fi SSID auto-connect rule</string>
     <string name="cd_test_autoconnect_rule">Test triggering this auto-connect rule now</string>
     <string name="cd_delete_autoconnect_rule">Delete this Wi-Fi auto-connect rule</string>
+    <string name="cd_battery_usage">Live background VPN battery energy usage monitor</string>
+    <string name="cd_battery_power_chart">Real-time VPN power draw chart in milliwatts</string>
+    <string name="cd_reset_battery_stats">Reset battery usage session measurements</string>
+    <string name="cd_build_deploy_guide">Interactive signed APK and release keystore build guide</string>
+    <string name="cd_copy_build_command">Copy build command to clipboard</string>
 </resources>

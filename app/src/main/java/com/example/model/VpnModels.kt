@@ -516,6 +516,47 @@ data class WifiNetworkSnapshot(
     val lastMatchSummary: String = "Standby — waiting for matching Wi-Fi network"
 )
 
+enum class BatteryDrainLevel(val label: String) {
+    CHARGING("CHARGING"),
+    LOW("EFFICIENT"),
+    MODERATE("MODERATE"),
+    HIGH("HIGH DRAIN")
+}
+
+data class BatteryDrainTip(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val recommendedSetting: String,
+    val estimatedSavings: String
+)
+
+data class BatteryUsageSample(
+    val timestampMs: Long,
+    val vpnPowerMw: Float,
+    val deviceCurrentMa: Float
+)
+
+data class BatteryUsageState(
+    val batteryPercent: Int = 85,
+    val isCharging: Boolean = false,
+    val voltageMv: Int = 3920,
+    val temperatureC: Float = 31.5f,
+    val deviceCurrentMa: Float = 0f,
+    val vpnPowerMw: Float = 0f,
+    val sessionVpnEnergyMwh: Float = 0f,
+    val estimatedPercentPerHour: Float = 0f,
+    val usesHardwareFuelGauge: Boolean = false,
+    val drainLevel: BatteryDrainLevel = BatteryDrainLevel.LOW,
+    val encryptionSharePct: Int = 45,
+    val probeSharePct: Int = 25,
+    val keepAliveSharePct: Int = 20,
+    val telemetrySharePct: Int = 10,
+    val samples: List<BatteryUsageSample> = emptyList(),
+    val advisoryTips: List<BatteryDrainTip> = emptyList(),
+    val lastSampledAtMs: Long = 0L
+)
+
 @JsonClass(generateAdapter = true)
 data class AppSettings(
     val nightMode: Boolean = true,
@@ -598,6 +639,7 @@ enum class ActiveModule(val title: String, val shortLabel: String) {
     DASHBOARD("Dashboard", "Dashboard"),
     TUNNEL_HEALTH("Tunnel Health", "Tunnel Health"),
     BANDWIDTH_TRENDS("Bandwidth Trends", "Bandwidth Trends"),
+    BATTERY_USAGE("Battery Usage Monitor", "Battery Usage"),
     PROTOCOLS_PAYLOAD("Protocols & Payload Studio", "Protocols & Payload"),
     CONFIG_UNLOCKER("Config Vault & Unlocker", "Config Unlocker"),
     SNI_FINDER("SNI Finder & IP Hunter", "SNI Finder"),
@@ -606,6 +648,7 @@ enum class ActiveModule(val title: String, val shortLabel: String) {
     SERVERS("Global Servers Directory", "Servers"),
     ACCOUNTS("Account Manager", "Accounts"),
     TOOLS("Tunneling Tools Hub", "Tools"),
+    BUILD_DEPLOY("Build & Deploy Guide", "Build & Deploy"),
     SETTINGS("OmniTunnel Settings", "Settings")
 }
 
@@ -728,7 +771,9 @@ data class VpnAppState(
     // Real-time 60-minute packet-loss Tunnel Heatmap state
     val tunnelHeatmap: TunnelHeatmapState = TunnelHeatmapState(),
     // Live Wi-Fi & Public Network Auto-Connect monitor telemetry
-    val wifiAutoConnect: WifiNetworkSnapshot = WifiNetworkSnapshot()
+    val wifiAutoConnect: WifiNetworkSnapshot = WifiNetworkSnapshot(),
+    // Background VPN Battery Usage monitor & advisory polling tips
+    val batteryUsage: BatteryUsageState = BatteryUsageState()
 ) {
     val activeServer: ServerNode?
         get() = servers.find { it.id == selectedServerId } ?: servers.firstOrNull()

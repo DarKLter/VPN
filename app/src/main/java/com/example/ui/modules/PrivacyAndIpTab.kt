@@ -60,6 +60,7 @@ import com.example.model.ConnectionState
 import com.example.model.NetShieldLevel
 import com.example.model.SplitTunnelMode
 import com.example.model.VpnAppState
+import com.example.ui.components.rememberKillSwitchToggleAction
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OmniAmber
 import com.example.ui.theme.OmniCrimson
@@ -440,8 +441,9 @@ fun PrivacyAndIpTab(
                     Text("PRIVACY SHIELD & DNS PROTECTION", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = OmniEmerald)
                 }
 
+                val onToggleKillSwitch = rememberKillSwitchToggleAction(state = state, viewModel = viewModel)
                 PrivacyToggleRow("System Kill Switch", settings.killSwitch) {
-                    viewModel.updateSettings { it.copy(killSwitch = !it.killSwitch) }
+                    onToggleKillSwitch(!settings.killSwitch)
                 }
                 PrivacyToggleRow("DNS Leak Protection", settings.dnsLeakProtection) {
                     viewModel.updateSettings { it.copy(dnsLeakProtection = !it.dnsLeakProtection) }
@@ -450,7 +452,7 @@ fun PrivacyAndIpTab(
                     viewModel.updateSettings { it.copy(webRtcLock = !it.webRtcLock) }
                 }
                 PrivacyToggleRow("Auto-Connect Untrusted Wi-Fi", settings.autoConnectUntrustedWifi) {
-                    viewModel.updateSettings { it.copy(autoConnectUntrustedWifi = !it.autoConnectUntrustedWifi) }
+                    viewModel.setAutoConnectUntrustedWifi(!settings.autoConnectUntrustedWifi)
                 }
 
                 Text("NETSHIELD FILTERING", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)

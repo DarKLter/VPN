@@ -26,10 +26,8 @@ object TunnelHeatmapEngine {
 
     fun minuteEpochFor(nowMs: Long = System.currentTimeMillis()): Long = nowMs / ONE_MINUTE_MS
 
-    fun formatMinuteLabel(minuteEpoch: Long): String {
-        val formatter = SimpleDateFormat("HH:mm", Locale.US)
-        return formatter.format(Date(minuteEpoch * ONE_MINUTE_MS))
-    }
+    private fun formatMinuteLabel(minuteEpoch: Long, formatter: SimpleDateFormat): String =
+        formatter.format(Date(minuteEpoch * ONE_MINUTE_MS))
 
     /**
      * Builds a realistic initial 60-minute rolling window so the heatmap immediately visualizes
@@ -37,6 +35,7 @@ object TunnelHeatmapEngine {
      */
     fun buildInitialBuckets(nowMs: Long = System.currentTimeMillis()): List<TunnelHeatmapBucket> {
         val currentMinute = minuteEpochFor(nowMs)
+        val formatter = SimpleDateFormat("HH:mm", Locale.US)
         return (0 until WINDOW_MINUTES).map { idx ->
             val minuteEpoch = currentMinute - (WINDOW_MINUTES - 1 - idx)
             val sent = 12
@@ -44,7 +43,6 @@ object TunnelHeatmapEngine {
                 idx == 14 || idx == 38 -> 2 // brief 16.7% micro-burst spike
                 idx == 13 || idx == 15 || idx == 37 || idx == 39 -> 1 // 8.3% recovery tail
                 idx == 24 || idx == 49 -> 1 // isolated 8.3% packet drop
-                idx == 6 || idx == 31 || idx == 52 -> 0
                 else -> 0
             }
             val lossPct = if (idx == 59) {
@@ -60,7 +58,6 @@ object TunnelHeatmapEngine {
             }
             val effectiveLost = when {
                 lost > 0 -> lost
-                lossPct >= 4f -> 1
                 lossPct >= 1f -> 1
                 else -> 0
             }
@@ -79,7 +76,7 @@ object TunnelHeatmapEngine {
             }
             TunnelHeatmapBucket(
                 minuteEpoch = minuteEpoch,
-                label = formatMinuteLabel(minuteEpoch),
+                label = formatMinuteLabel(minuteEpoch, formatter),
                 probesSent = effectiveSent,
                 probesLost = if (idx == 59) 0 else effectiveLost,
                 packetLossPercent = if (idx == 59) 0f else lossPct,
@@ -94,11 +91,12 @@ object TunnelHeatmapEngine {
      */
     fun buildEmptyBuckets(nowMs: Long = System.currentTimeMillis()): List<TunnelHeatmapBucket> {
         val currentMinute = minuteEpochFor(nowMs)
+        val formatter = SimpleDateFormat("HH:mm", Locale.US)
         return (0 until WINDOW_MINUTES).map { idx ->
             val minuteEpoch = currentMinute - (WINDOW_MINUTES - 1 - idx)
             TunnelHeatmapBucket(
                 minuteEpoch = minuteEpoch,
-                label = formatMinuteLabel(minuteEpoch),
+                label = formatMinuteLabel(minuteEpoch, formatter),
                 probesSent = 0,
                 probesLost = 0,
                 packetLossPercent = 0f,
@@ -118,11 +116,12 @@ object TunnelHeatmapEngine {
         val currentMinute = minuteEpochFor(nowMs)
         if (buckets.isEmpty()) return buildEmptyBuckets(nowMs)
         val byEpoch = buckets.associateBy { it.minuteEpoch }
+        val formatter = SimpleDateFormat("HH:mm", Locale.US)
         return (0 until WINDOW_MINUTES).map { idx ->
             val minuteEpoch = currentMinute - (WINDOW_MINUTES - 1 - idx)
             byEpoch[minuteEpoch] ?: TunnelHeatmapBucket(
                 minuteEpoch = minuteEpoch,
-                label = formatMinuteLabel(minuteEpoch),
+                label = formatMinuteLabel(minuteEpoch, formatter),
                 probesSent = 0,
                 probesLost = 0,
                 packetLossPercent = 0f,

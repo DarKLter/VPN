@@ -1,8 +1,5 @@
 package com.example.ui.components
 
-import android.app.Activity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -50,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -58,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.model.VpnAppState
-import com.example.service.KillSwitchBus
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OmniCrimson
 import com.example.ui.theme.OmniCyan
@@ -140,18 +135,11 @@ fun KillSwitchQuickSheet(
     viewModel: VpnViewModel,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val ks = state.killSwitchState
     val isArmed = state.settings.killSwitch
     val isLocked = ks.isTrafficBlocked
-
-    val vpnConsentLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { res ->
-        val granted = res.resultCode == Activity.RESULT_OK
-        viewModel.setKillSwitchEnabled(enabled = granted, consentGranted = granted)
-    }
+    val onToggleKillSwitch = rememberKillSwitchToggleAction(state = state, viewModel = viewModel)
 
     val accent = when {
         isLocked -> OmniCrimson
@@ -257,18 +245,7 @@ fun KillSwitchQuickSheet(
                     Spacer(Modifier.width(10.dp))
                     Switch(
                         checked = isArmed,
-                        onCheckedChange = { wantEnable ->
-                            if (wantEnable) {
-                                val prepIntent = KillSwitchBus.prepareVpnIntent(context)
-                                if (prepIntent != null) {
-                                    vpnConsentLauncher.launch(prepIntent)
-                                } else {
-                                    viewModel.setKillSwitchEnabled(enabled = true, consentGranted = true)
-                                }
-                            } else {
-                                viewModel.setKillSwitchEnabled(enabled = false, consentGranted = ks.vpnPermissionGranted)
-                            }
-                        },
+                        onCheckedChange = onToggleKillSwitch,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
                             checkedTrackColor = if (isLocked) OmniCrimson else OmniEmerald

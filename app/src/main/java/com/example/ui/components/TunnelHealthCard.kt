@@ -472,27 +472,6 @@ private fun HealthMetricTile(
     }
 }
 
-@Composable
-private fun ChartLegendDot(label: String, color: Color) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(6.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
-        Text(
-            text = label,
-            fontFamily = JetBrainsMonoFontFamily,
-            fontSize = 8.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
 private fun computeChartMaxMs(samples: List<TunnelHealthSample>): Float {
     val peakLat = samples.mapNotNull { it.latencyMs }.maxOrNull() ?: 100f
     val peakJit = samples.maxOfOrNull { it.jitterMs } ?: 20f

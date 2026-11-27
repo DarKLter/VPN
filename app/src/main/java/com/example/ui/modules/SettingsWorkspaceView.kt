@@ -64,6 +64,7 @@ import com.example.model.GeoIpAction
 import com.example.model.NetShieldLevel
 import com.example.model.SplitTunnelMode
 import com.example.model.VpnAppState
+import com.example.ui.components.rememberKillSwitchToggleAction
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.OmniAmber
 import com.example.ui.theme.OmniCrimson
@@ -181,8 +182,9 @@ fun SettingsWorkspaceView(
                 3 -> SettingsTab4AntiDpi(state = state, viewModel = viewModel)
                 4 -> SettingsTab5DnsAndGeoIp(state = state, viewModel = viewModel)
                 5 -> {
+                    val onToggleKillSwitch = rememberKillSwitchToggleAction(state = state, viewModel = viewModel)
                     SettingsSwitchRowShared("System Kill Switch", s.killSwitch) {
-                        viewModel.updateSettings { it.copy(killSwitch = !it.killSwitch) }
+                        onToggleKillSwitch(!s.killSwitch)
                     }
                     SettingsSwitchRowShared("DNS Leak Protection", s.dnsLeakProtection) {
                         viewModel.updateSettings { it.copy(dnsLeakProtection = !it.dnsLeakProtection) }
@@ -191,7 +193,7 @@ fun SettingsWorkspaceView(
                         viewModel.updateSettings { it.copy(webRtcLock = !it.webRtcLock) }
                     }
                     SettingsSwitchRowShared("Auto-Connect on Untrusted Wi-Fi", s.autoConnectUntrustedWifi) {
-                        viewModel.updateSettings { it.copy(autoConnectUntrustedWifi = !it.autoConnectUntrustedWifi) }
+                        viewModel.setAutoConnectUntrustedWifi(!s.autoConnectUntrustedWifi)
                     }
                     Text("NETSHIELD / THREAT PROTECTION", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = OmniCyan)
                     Row(
@@ -318,6 +320,18 @@ fun SettingsWorkspaceView(
                         enabled = backupText.isNotBlank(),
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Restore Pasted JSON Backup", fontSize = 12.sp) }
+
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { viewModel.navigateModule(ActiveModule.BUILD_DEPLOY) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_open_build_deploy_btn")
+                    ) {
+                        Icon(Icons.Default.OpenInNew, contentDescription = null, tint = OmniCyan, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Open Signed APK Build & Deploy Guide", fontSize = 12.sp)
+                    }
 
                     Spacer(Modifier.height(6.dp))
                     Button(
